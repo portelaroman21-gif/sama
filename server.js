@@ -18,6 +18,7 @@ import adminRouter from "./src/routes/admin.js";
 import { ensureDb } from "./src/cms/ensure-db.js";
 import { renderBlogIndex, renderArticle } from "./src/cms/blog-render.mjs";
 import { getUpload } from "./src/cms/uploads-store.js";
+import { renderSitemap } from "./src/cms/sitemap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -25,6 +26,24 @@ const PORT = process.env.PORT || 3000;
 
 const app = express();
 app.disable("x-powered-by");
+
+// ---- Host canónico (SEO P0 — Semana 16/11) ----
+// Todo el dominio va a https://www.samaforwarding.com con UNA sola 301:
+//   http://samaforwarding.com/x, https://samaforwarding.com/x y
+//   http://www.samaforwarding.com/x  →  https://www.samaforwarding.com/x
+// Solo actúa sobre samaforwarding.com: la vista previa de GoDaddy
+// (*.airoapp.ai) y localhost no se redirigen. El protocolo solo se mira si
+// el proxy lo informa (x-forwarded-proto), para no generar un bucle.
+const CANON_HOST = "www.samaforwarding.com";
+app.use((req, res, next) => {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "")
+    .split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+  if (host !== "samaforwarding.com" && host !== CANON_HOST) return next();
+  const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  if (host === CANON_HOST && proto !== "http") return next();
+  if (req.path === "/healthz") return next();
+  res.redirect(301, `https://${CANON_HOST}${req.originalUrl}`);
+});
 
 // Seguridad + performance. CSP relajada en wireframe (usa estilos inline).
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -40,6 +59,13 @@ app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 // Healthcheck para Railway
 app.get("/healthz", (_req, res) => res.json({ ok: true, ts: Date.now() }));
+
+// sitemap.xml: páginas en código + blog publicado (ES y, si existe, EN).
+app.get("/sitemap.xml", async (_req, res, next) => {
+  try {
+    res.type("application/xml").send(await renderSitemap(PUBLIC_DIR));
+  } catch (err) { next(err); }
+});
 
 // ---- API del backend ----
 app.use("/api/leads", leadsRouter);   // Módulo 10 y 12: formularios → BD → email
@@ -99,6 +125,8 @@ app.get(["/en/blog/:slug", "/en/blog/:slug/"], async (req, res, next) => {
   try {
     const html = await renderArticle(req.params.slug, "en");
     if (!html) return next();
+    // Artículo sin traducción: no se publica en /en/ → al original en español.
+    if (html.redirect) return res.redirect(html.permanent ? 301 : 302, html.redirect);
     res.type("html").send(html);
   } catch (err) { next(err); }
 });

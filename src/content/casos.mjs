@@ -6,11 +6,11 @@
    ============================================================ */
 
 export const casosMeta = {
-  title: "Casos y resultados | Importaciones China–Manzanillo–Bajío | Sama Forwarding",
-  description: "Casos reales y anónimos de empresas industriales del Bajío que operan el corredor China–Manzanillo–Bajío con control operativo de Sama Forwarding.",
+  title: "Casos de logística China–México | Sama Forwarding",
+  description: "Conoce los casos publicados de manufactura, autopartes y retail: decisiones de coordinación logística en el corredor China–Manzanillo–Bajío.",
   hero: {
     label: "Evidencia operativa",
-    h1: "El corredor China-Puerto Manzanillo-Zona del Bajío en operaciones reales",
+    h1: "Casos de coordinación logística China–México",
     parrafo: "No describimos cómo trabajamos. Mostramos qué pasa cuando lo hacemos. Casos reales de empresas industriales del Bajío que convirtieron su logística de importación en una estructura estable y anticipada.",
   },
   filtroH2: "Encuentra el caso que se parece a tu operación.",
@@ -23,11 +23,11 @@ export const casosMeta = {
 };
 
 export const casosMetaEn = {
-  title: "Cases & Results | China – Port of Manzanillo – Bajío Region Imports | Sama Forwarding",
-  description: "Real cases of Bajío industrial companies that structured their imports from China through Port Manzanillo with Sama Forwarding. Operational control at every stage.",
+  title: "China–Mexico Logistics Case Studies | Sama Forwarding",
+  description: "Explore manufacturing, auto parts and retail case studies on shipment visibility and logistics coordination along the China–Manzanillo–Bajío corridor.",
   hero: {
     label: "Operational evidence",
-    h1: "The China – Port of Manzanillo – Bajío Region corridor, in real operations",
+    h1: "China–Mexico import logistics case studies",
     parrafo: "We don't describe how we work. We show what happens when we do. Real cases of Bajío industrial companies that turned their import logistics into a stable, predictable structure.",
   },
   filtroH2: "Find the case that resembles your operation.",
@@ -42,6 +42,10 @@ export const casosMetaEn = {
 export const casos = [
   {
     slug: "manufactura-control-importaciones",
+    seo: {
+      es: { title: "Caso de manufactura: importaciones China | Sama Forwarding", desc: "Conoce un caso de coordinación de importaciones para manufactura del Bajío: seguimiento desde China, comunicación de hitos y recepción en planta." },
+      en: { title: "Manufacturing Import Logistics Case Study | Sama", desc: "Explore a Bajío manufacturing case involving imports from China: shipment tracking, milestone communication and coordination of plant deliveries." },
+    },
     industria: "Manufactura Industrial",
     industriaEn: "Industrial Manufacturing",
     categoria: "Manufactura",
@@ -73,6 +77,10 @@ export const casos = [
   },
   {
     slug: "autopartes-coordinacion-logistica",
+    seo: {
+      es: { title: "Caso de autopartes: coordinación logística | Sama Forwarding", desc: "Conoce un caso de coordinación de importaciones de autopartes desde China para apoyar la disponibilidad de materiales y la planeación de producción." },
+      en: { title: "Auto Parts Logistics Case Study | Sama Forwarding", desc: "Explore an auto parts import coordination case focused on material availability, shipment visibility and production planning in the Bajío." },
+    },
     industria: "Autopartes",
     industriaEn: "Auto Parts",
     categoria: "Autopartes",
@@ -104,6 +112,10 @@ export const casos = [
   },
   {
     slug: "retail-temporadas-alta-demanda",
+    seo: {
+      es: { title: "Caso de retail: importaciones desde China | Sama Forwarding", desc: "Conoce un caso de seguimiento de embarques para una comercializadora: visibilidad del flujo logístico y coordinación de recepción e inventario." },
+      en: { title: "Retail Import Logistics Case Study | Sama Forwarding", desc: "Explore a retail import case focused on shipment visibility, goods receiving and inventory coordination for high-demand seasons." },
+    },
     industria: "Retail / Comercializadora",
     industriaEn: "Retail / Trading",
     categoria: "Retail / Comercializadora",

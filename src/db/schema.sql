@@ -129,3 +129,20 @@ ALTER TABLE leads ADD COLUMN IF NOT EXISTS idioma TEXT DEFAULT 'es';
 ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_estado_check;
 ALTER TABLE articles ADD CONSTRAINT articles_estado_check
   CHECK (estado IN ('borrador','publicado','eliminado'));
+-- SEO / bilingüe del blog (Semana 16/11):
+-- title propio (ES/EN) y versión en inglés de cada artículo. Un artículo
+-- solo se publica en /en/blog/ cuando tiene titulo_en + contenido_html_en.
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS seo_title TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS titulo_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS seo_title_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS descripcion_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS keyword_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS contenido_html_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_alt_en TEXT;
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_caption_en TEXT;
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS nombre_en TEXT;
+-- Slug propio de la versión en inglés (opcional; vacío = mismo slug que en español).
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS slug_en TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS articles_slug_en_uq ON articles (slug_en) WHERE slug_en IS NOT NULL AND slug_en <> '';
+-- Imagen destacada propia de la versión en inglés (opcional; vacío = la misma).
+ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_destacada_en TEXT;

@@ -19,6 +19,13 @@ export const rutas = {
   privacidad:      { es: "/aviso-de-privacidad/",             en: "/en/privacy-notice/" },
   diagGracias:     { es: "/diagnostico-logistico/gracias/",   en: "/en/logistics-diagnostic/thank-you/" },
   contactoGracias: { es: "/contacto/gracias/",                en: "/en/contact/thank-you/" },
+  // Páginas de servicio U04 / U05 (Semana 16/11).
+  servFlete:     { es: "/servicios/flete-maritimo-china-mexico/",        en: "/en/services/china-mexico-ocean-freight/" },
+  servTerrestre: { es: "/servicios/transporte-terrestre-manzanillo-bajio/", en: "/en/services/manzanillo-bajio-inland-transport/" },
+  // Casos individuales (mismo slug en ambos idiomas) — hreflang recíproco.
+  casoManufactura: { es: "/casos/manufactura-control-importaciones/", en: "/en/cases/manufactura-control-importaciones/" },
+  casoAutopartes:  { es: "/casos/autopartes-coordinacion-logistica/", en: "/en/cases/autopartes-coordinacion-logistica/" },
+  casoRetail:      { es: "/casos/retail-temporadas-alta-demanda/",    en: "/en/cases/retail-temporadas-alta-demanda/" },
 };
 
 const byPath = {};
@@ -52,8 +59,9 @@ export function hreflangDe(path) {
   return null;
 }
 
-// Navegación principal. href se resuelve por id+idioma; los ítems del
-// submenú de Servicios van todos a /servicios/ (o /en/services/).
+// Navegación principal. href se resuelve por id+idioma. En el submenú de
+// Servicios, el ítem con `id` va a su página propia (U04 / U05); el resto,
+// a /servicios/ (o /en/services/).
 export const navItems = [
   { id: "home", label: { es: "Inicio", en: "Home" } },
   {
@@ -65,8 +73,8 @@ export const navItems = [
     id: "servicios",
     label: { es: "Servicios", en: "Services" },
     sub: [
-      { es: "Flete Marítimo China–México", en: "China–Mexico Ocean Freight" },
-      { es: "Transporte y Logística", en: "Transport & Logistics" },
+      { es: "Flete Marítimo China–México", en: "China–Mexico Ocean Freight", id: "servFlete" },
+      { es: "Transporte y Logística", en: "Transport & Logistics", id: "servTerrestre" },
       { es: "Almacenaje y Distribución", en: "Storage & Distribution" },
       { es: "Seguro de Carga y Custodia", en: "Cargo Insurance & Cargo Security" },
     ],

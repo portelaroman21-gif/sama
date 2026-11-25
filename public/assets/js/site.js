@@ -130,20 +130,48 @@
 })();
 
 /* Envío de formularios de leads (contacto / diagnóstico) por fetch al backend.
-   Si no hay JS, el form hace un POST normal y el server redirige a /gracias/. */
+   Si no hay JS, el form hace un POST normal y el server redirige a /gracias/.
+   Medición (Semana 16/11): GA4 recibe "generate_lead" SOLO cuando el backend
+   confirma el envío (data.ok), UNA vez por envío, sin datos personales.
+   Mensajes de estado en el idioma de la página (ES / EN). */
 (function () {
   var forms = document.querySelectorAll("[data-lead-form]");
   if (!forms.length) return;
+  var en = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0;
+  var T = en
+    ? { sending: "Sending…", error: "We couldn't send the form.", hint: " If the problem persists, message us on WhatsApp." }
+    : { sending: "Enviando…", error: "No pudimos enviar el formulario.", hint: " Si el problema persiste, escríbenos por WhatsApp." };
+
+  function trackLead(formName, done) {
+    var finished = false;
+    function go() { if (!finished) { finished = true; done(); } }
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "generate_lead", {
+        form_name: formName,
+        language: en ? "en" : "es",
+        event_callback: go,
+        event_timeout: 1500,
+      });
+      setTimeout(go, 1600); // por si el callback no llega (bloqueadores)
+    } else {
+      go();
+    }
+  }
+
   forms.forEach(function (form) {
+    var sending = false;
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (sending) return; // evita doble envío (y doble evento)
       if (typeof form.reportValidity === "function" && !form.reportValidity()) return;
       var errBox = form.querySelector("[data-form-error]");
       var btn = form.querySelector('button[type="submit"]');
       var btnTxt = btn ? btn.textContent : "";
       if (errBox) { errBox.hidden = true; errBox.textContent = ""; }
-      if (btn) { btn.disabled = true; btn.textContent = "Enviando…"; }
+      if (btn) { btn.disabled = true; btn.textContent = T.sending; }
+      sending = true;
       var gracias = form.getAttribute("data-gracias") || "/";
+      var formName = /diagnostico/.test(form.action) ? "diagnostico" : "contacto";
       fetch(form.action, {
         method: "POST",
         headers: { "X-Requested-With": "fetch" },
@@ -151,11 +179,15 @@
       })
         .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
         .then(function (data) {
-          if (data && data.ok) { window.location.href = data.redirect || gracias; return; }
-          throw new Error((data && data.error) || "No pudimos enviar el formulario.");
+          if (data && data.ok) {
+            trackLead(formName, function () { window.location.href = data.redirect || gracias; });
+            return;
+          }
+          throw new Error((!en && data && data.error) || T.error);
         })
         .catch(function (err) {
-          if (errBox) { errBox.textContent = err.message + " Si el problema persiste, escribinos por WhatsApp."; errBox.hidden = false; }
+          sending = false;
+          if (errBox) { errBox.textContent = (err && err.message ? err.message : T.error) + T.hint; errBox.hidden = false; }
           if (btn) { btn.disabled = false; btn.textContent = btnTxt; }
         });
     });

@@ -29,14 +29,16 @@ const FLAG = {
   // Bandera de México (para volver al español)
   es: '<svg class="flag" viewBox="0 0 21 14" width="21" height="14" aria-hidden="true"><rect width="21" height="14" rx="2" fill="#fff"/><rect width="7" height="14" fill="#006847"/><rect width="7" height="14" x="14" fill="#ce1126"/></svg>',
 };
-function langBtn(lang, path) {
+function langBtn(lang, path, noAlt = false, altHref = "") {
   const target = OTRO(lang); // idioma al que se cambia
-  const href = counterpart(path, lang);
+  // Sin versión en el otro idioma (artículo sin traducir): al índice del blog.
+  // altHref: URL explícita de la otra versión (p. ej. artículo con slug EN propio).
+  const href = noAlt ? (target === "en" ? "/en/blog/" : "/blog/") : altHref || counterpart(path, lang);
   return `<a class="lang-toggle" href="${href}" hreflang="${target}" lang="${target}" aria-label="${esc(ui.langToggleAria[lang])}">${FLAG[target]}<span>${ui.langToggle[lang]}</span></a>`;
 }
 
 // ---- HEADER ----
-export function header({ simple = false, lang = "es", path = "/" } = {}) {
+export function header({ simple = false, lang = "es", path = "/", noAlt = false, altHref = "" } = {}) {
   if (simple) {
     return `<header class="site-header site-header--simple">
   <div class="container header-inner">
@@ -49,7 +51,7 @@ export function header({ simple = false, lang = "es", path = "/" } = {}) {
   const items = navItems.map((it) => {
     const txt = esc(it.label[lang]);
     if (it.sub) {
-      const subs = it.sub.map((s) => `<li><a href="${rutaDe("servicios", lang)}">${esc(s[lang])}</a></li>`).join("");
+      const subs = it.sub.map((s) => `<li><a href="${rutaDe(s.id || "servicios", lang)}">${esc(s[lang])}</a></li>`).join("");
       return `<li class="has-sub">
         <a href="${rutaDe(it.id, lang)}" aria-haspopup="true" aria-expanded="false">${txt} <span class="caret" aria-hidden="true">▾</span></a>
         <ul class="submenu">${subs}</ul>
@@ -67,7 +69,7 @@ export function header({ simple = false, lang = "es", path = "/" } = {}) {
     <nav class="site-nav" aria-label="Principal" data-nav>
       <ul class="nav-list">${items}</ul>
       <a class="btn btn--primary nav-cta" href="${rutaDe("diagnostico", lang)}">${esc(ui.ctaHeader[lang])}</a>
-      ${langBtn(lang, path)}
+      ${langBtn(lang, path, noAlt, altHref)}
     </nav>
   </div>
 </header>`;
@@ -78,7 +80,7 @@ export function footer(lang = "es") {
   const sitio = navItems.map((n) => `<li><a href="${rutaDe(n.id, lang)}">${esc(n.label[lang])}</a></li>`).join("");
   const servItem = navItems.find((n) => n.id === "servicios");
   const servicios = (servItem?.sub || [])
-    .map((s) => `<li><a href="${rutaDe("servicios", lang)}">${esc(s[lang])}</a></li>`).join("");
+    .map((s) => `<li><a href="${rutaDe(s.id || "servicios", lang)}">${esc(s[lang])}</a></li>`).join("");
 
   return `<footer class="site-footer">
   <div class="container footer-grid">
@@ -154,8 +156,14 @@ export function ctaCierre({
   texto = "Analizamos tu operación de importación desde China, sin costo y sin compromiso.",
   waKey = "home",
   lang = "es",
+  btnLabel = "",
 } = {}) {
-  const btnDiag = lang === "en" ? "Schedule a logistics diagnostic" : "Agendar diagnóstico logístico";
+  // EN sin textos propios: cierre en inglés (EN Copies), nunca el default en español.
+  if (lang === "en" && titulo === "¿Tu operación en el corredor necesita más control?") {
+    titulo = "Does your import operation need more control?";
+    texto = "We review your import flow from China at no cost and with no obligation.";
+  }
+  const btnDiag = btnLabel || (lang === "en" ? "Request your free logistics assessment" : "Agendar diagnóstico logístico");
   const btnWa = lang === "en" ? "Send a WhatsApp message" : "Enviar WhatsApp";
   return `<section class="cta-cierre">
   <div class="container cta-inner">
@@ -174,7 +182,7 @@ export function ctaCierre({
 export function layout({
   title, description, canonical = "/", bodyClass = "",
   simpleHeader = false, simpleFooter = false, useMap = false, useMapaCorredor = false,
-  ogImage = "/assets/img/og-default.jpg",
+  ogImage = "/assets/img/hero-corredor.jpg", alternates,
   schema = "", head = "", main = "", lang = "es",
 }) {
   const scripts = (useMap
@@ -185,7 +193,8 @@ export function layout({
     : "");
 
   // hreflang cruzado (Módulo C.2). Solo si la ruta está en el mapa bilingüe.
-  const alt = hreflangDe(canonical);
+  // alternates: false = sin hreflang (p. ej. artículo sin traducción); objeto {es,en} = explícito.
+  const alt = alternates === false ? null : alternates || hreflangDe(canonical);
   const hreflang = alt
     ? `\n  <link rel="alternate" hreflang="es" href="${alt.es}">
   <link rel="alternate" hreflang="en" href="${alt.en}">
@@ -227,7 +236,7 @@ export function layout({
     .join("\n  ")}
 </head>
 <body class="${bodyClass}">
-  ${header({ simple: simpleHeader, lang, path: canonical })}
+  ${header({ simple: simpleHeader, lang, path: canonical, noAlt: alternates === false, altHref: alternates && alternates[lang === "en" ? "es" : "en"] ? alternates[lang === "en" ? "es" : "en"].replace(site.dominio, "") : "" })}
   <main id="contenido">
 ${main}
   </main>

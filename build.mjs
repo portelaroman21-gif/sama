@@ -18,6 +18,7 @@ import { rutas, rutaDe } from "./src/content/i18n.mjs";
 import { home } from "./src/content/home.mjs";
 import { corredor } from "./src/content/corredor.mjs";
 import { serviciosMeta, serviciosMetaEn, servicios } from "./src/content/servicios.mjs";
+import { servicioFlete, servicioTerrestre } from "./src/content/servicios-detalle.mjs";
 import { nosotros } from "./src/content/equipo.mjs";
 import { casos, casoBloques, casosMeta, casosMetaEn } from "./src/content/casos.mjs";
 import { mapaCorredorHTML } from "./src/mapa-corredor.mjs";
@@ -90,18 +91,29 @@ const direccionSchema = {
   addressLocality: "Zapopan", addressRegion: "Jalisco",
   postalCode: "45010", addressCountry: "MX",
 };
+// Una sola entidad Organization para ES y EN (@id estable). El resto del
+// schema la referencia por @id en vez de repetir organizaciones sueltas.
+const ORG_ID = D + "/#organization";
 const ORG = {
-  "@context": "https://schema.org", "@type": "Organization",
-  name: site.nombre, url: D, logo: D + "/assets/img/logo.png",
+  "@context": "https://schema.org", "@type": "Organization", "@id": ORG_ID,
+  name: site.nombre, url: D + "/", logo: D + "/assets/img/logo-color.png",
   email: site.email, telephone: site.tel, address: direccionSchema,
+  sameAs: ["https://www.linkedin.com/company/sama-forwarding/"],
 };
+const ORG_REF = { "@type": "Organization", "@id": ORG_ID, name: site.nombre };
 const LOCALBIZ = {
-  "@context": "https://schema.org", "@type": "LocalBusiness",
-  name: site.nombre, url: D, image: D + "/assets/img/og-default.jpg",
+  "@context": "https://schema.org", "@type": "LocalBusiness", "@id": D + "/#localbusiness",
+  parentOrganization: { "@id": ORG_ID },
+  name: site.nombre, url: D + "/", image: D + "/assets/img/hero-corredor.jpg",
   telephone: site.tel, email: site.email, address: direccionSchema,
   openingHours: "Mo-Fr 08:30-18:00", areaServed: "Zona del Bajío, México",
 };
-const aboutSchema = { "@context": "https://schema.org", "@type": "AboutPage", name: "Quiénes somos — " + site.nombre, url: D + "/nosotros/" };
+// AboutPage por idioma (EN apuntaba a /nosotros/ con nombre en español).
+const aboutSchema = (lang) => ({
+  "@context": "https://schema.org", "@type": "AboutPage",
+  name: lang === "en" ? "About Sama Forwarding" : "Quiénes somos — " + site.nombre,
+  url: D + rutas.nosotros[lang], inLanguage: lang, about: { "@id": ORG_ID },
+});
 function breadcrumbSchema(items) {
   return {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -115,7 +127,7 @@ function serviceSchema(name, description, serviceType, url) {
   return {
     "@context": "https://schema.org", "@type": "Service",
     name, description, serviceType,
-    provider: { "@type": "Organization", name: site.nombre },
+    provider: ORG_REF,
     areaServed: "Zona del Bajío, México",
     ...(url ? { url: D + url } : {}),
   };
@@ -125,7 +137,8 @@ function faqSchema(faq) {
     "@context": "https://schema.org", "@type": "FAQPage",
     mainEntity: faq.map((f) => ({
       "@type": "Question", name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
+      // El texto del schema es el MISMO que el visible: respuesta + ítems de la lista.
+      acceptedAnswer: { "@type": "Answer", text: [f.a, ...(f.items || []).map((it) => it.replace(/<[^>]*>/g, ""))].join(" ") },
     })),
   };
 }
@@ -140,8 +153,11 @@ const ICONOS = {
 };
 const servIcon = (k) => ICONOS[k] || ICONOS.puerto;
 
+// Página propia de cada servicio (U04 / U05); el resto va a /servicios/.
+const SERV_PAGE = { "flete-maritimo-china-mexico": "servFlete", "transporte-logistica": "servTerrestre" };
+const servHref = (s, lang) => rutaDe(SERV_PAGE[s.slug] || "servicios", lang);
+
 // Card de servicio reutilizable (home + overview).
-// v2: las subpáginas se eliminaron — TODAS las cards van a /servicios/.
 // El Flete (core) se diferencia con fondo color principal, sin badge.
 function servCard(s, { home = false, lang = "es" } = {}) {
   const cls = s.core ? " serv-card--core" : (s.prioritario ? " serv-card--prio" : "");
@@ -151,7 +167,7 @@ function servCard(s, { home = false, lang = "es" } = {}) {
     ? (home ? (s.resumenHomeEn || s.resumenEn || s.resumen) : (s.resumenEn || s.resumen))
     : (home ? (s.resumenHome || s.resumen) : s.resumen);
   return `
-        <a class="serv-card${cls}" href="${rutaDe("servicios", lang)}">
+        <a class="serv-card${cls}" href="${servHref(s, lang)}">
           <span class="serv-card-ico">${servIcon(s.icono)}</span>
           <h3>${esc(nombre)}</h3>
           <p>${esc(txt)}</p>
@@ -271,6 +287,7 @@ function buildCorredor(lang = "es") {
               <div class="flip-front">
                 <span class="flip-etapa">${esc(t.etapa)}</span>
                 <span class="flip-tiempo">${esc(t.tiempo)}</span>
+                ${t.nota ? `<span class="flip-nota">${esc(t.nota)}</span>` : ""}
               </div>
               <div class="flip-back"><p>${esc(t.gestion)}</p></div>
             </div>
@@ -350,6 +367,54 @@ function buildCorredor(lang = "es") {
 }
 
 // ============================================================
+// U04 / U05 — página propia de servicio (copy del paquete Semana 16/11)
+// ============================================================
+function linkify(text, lang) {
+  return esc(text).replace(/\[\[(\w+)\|([^\]]+)\]\]/g, (_m, id, label) => `<a href="${rutaDe(id, lang)}">${label}</a>`);
+}
+function buildServicioDetalle(sv, lang = "es") {
+  const en = lang === "en";
+  const d = sv[lang];
+  const url = rutas[sv.key][lang];
+  const migas = [
+    { label: en ? "Home" : "Inicio", href: rutaDe("home", lang) },
+    { label: d.label, href: rutaDe("servicios", lang) },
+    { label: d.crumb },
+  ];
+  const blocks = d.blocks.map((b) => {
+    const table = b.table ? `
+        <div class="serv-table-wrap"><table class="serv-table">
+          <thead><tr>${b.table.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+          <tbody>${b.table.rows.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody>
+        </table></div>` : "";
+    const ol = b.ol ? `<ol class="serv-steps">${b.ol.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "";
+    const ul = b.ul ? `<ul class="serv-list">${b.ul.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    const ps = (b.p || []).map((x) => `<p>${linkify(x, lang)}</p>`);
+    // Orden: tabla/lista numerada y luego párrafos; para "lista con intro", intro → lista.
+    const body = b.ul && ps.length && !b.ol ? ps.join("") + ul : table + ol + ul + ps.join("");
+    return `
+      <section class="serv-block">
+        <h2>${esc(b.h2)}</h2>
+        ${body}
+      </section>`;
+  }).join("");
+  const related = d.related ? `
+      <p class="serv-related"><strong>${esc(d.relatedLabel)}:</strong> ${d.related.map(([id, label]) => `<a href="${rutaDe(id, lang)}">${esc(label)}</a>`).join(" · ")}</p>` : "";
+  const main = `${breadcrumb(migas)}
+    ${hero({ label: d.label, h1: d.h1, apoyo: d.intro, bg: sv.bg, short: true })}
+    <section class="section">
+      <div class="container serv-detalle">${blocks}${related}
+      </div>
+    </section>
+    ${ctaCierre({ titulo: d.cta.titulo, texto: d.cta.texto, btnLabel: d.cta.btn, waKey: "servicios", lang })}`;
+  emit(url, layout({
+    title: d.title, description: d.description, canonical: url,
+    schema: [serviceSchema(d.h1, d.description, d.serviceType, url), breadcrumbSchema(migas)],
+    bodyClass: "page-servicio", main, lang,
+  }));
+}
+
+// ============================================================
 // SERVICIOS (Plan Maestro §2.3 / §2.4) — overview + 5 subpáginas
 // ============================================================
 function buildServicios(lang = "es") {
@@ -366,7 +431,7 @@ function buildServicios(lang = "es") {
               <span class="serv-card-ico">${servIcon(s.icono)}</span>
               <h3>${esc(nombre)}</h3>
             </div>
-            <div class="flip-back"><p>${esc(resumen)}</p></div>
+            <div class="flip-back"><p>${esc(resumen)}</p>${SERV_PAGE[s.slug] ? `<a class="flip-link" href="${servHref(s, lang)}">${en ? "See service →" : "Ver servicio →"}</a>` : ""}</div>
           </div>
         </div>`;
   }).join("");
@@ -442,7 +507,7 @@ function buildNosotros(lang = "es") {
 
   const migas = [{ label: en ? "Home" : "Inicio", href: rutaDe("home", lang) }, { label: en ? "About Us" : "Nosotros" }];
   const main = `${breadcrumb(migas)}
-    ${hero({ label: n.heroLabel, h1: n.h1, apoyo: n.heroSub, bg: "/assets/img/hero-nosotros.jpg", short: true })}
+    ${hero({ label: n.heroLabel, h1: n.h1, apoyo: n.tagline || n.heroSub, sub: n.tagline ? `<p class="hero-apoyo">${esc(n.heroSub)}</p>` : "", bg: "/assets/img/hero-nosotros.jpg", short: true })}
 
     <section class="section">
       <div class="container">
@@ -480,7 +545,7 @@ function buildNosotros(lang = "es") {
 
   emit(rutas.nosotros[lang], layout({
     title: n.title, description: n.description, canonical: rutas.nosotros[lang],
-    schema: [ORG, aboutSchema, breadcrumbSchema(migas)],
+    schema: [ORG, aboutSchema(lang), breadcrumbSchema(migas)],
     bodyClass: "page-nosotros", main, lang,
   }));
 }
@@ -551,8 +616,10 @@ function buildCasos(lang = "es") {
     const schema = [
       {
         "@context": "https://schema.org", "@type": "Article",
-        headline: titulo, articleSection: industria, url: D + `${base}${c.slug}/`,
-        publisher: { "@type": "Organization", name: site.nombre },
+        headline: titulo, description: c.seo?.[lang]?.desc || cardOf(c).contexto,
+        articleSection: industria, url: D + `${base}${c.slug}/`, mainEntityOfPage: D + `${base}${c.slug}/`,
+        image: [D + "/assets/img/casos-hero.jpg"], inLanguage: lang,
+        author: ORG_REF, publisher: ORG_REF, dateModified: "2026-11-20",
       },
       breadcrumbSchema(migas),
     ];
@@ -572,8 +639,8 @@ function buildCasos(lang = "es") {
     ${ctaCierre({ waKey: "casos", lang })}`;
 
     emit(`${base}${c.slug}/`, layout({
-      title: `${titulo} | ${en ? "Cases" : "Casos"} | ${site.nombre}`,
-      description: cardOf(c).contexto,
+      title: c.seo?.[lang]?.title || `${titulo} | ${en ? "Cases" : "Casos"} | ${site.nombre}`,
+      description: c.seo?.[lang]?.desc || cardOf(c).contexto,
       canonical: `${base}${c.slug}/`, schema, bodyClass: "page-caso", main, lang,
     }));
   }
@@ -591,7 +658,7 @@ const DIAG_CAMPOS = [
   { tipo: "tel", label: "Teléfono o WhatsApp", ph: "+52", req: true, labelEn: "Phone or WhatsApp", phEn: "+52" },
   { tipo: "select", label: "¿Desde dónde importas actualmente?", req: true, opciones: ["Shanghai", "Qingdao", "Xiamen", "Hong Kong", "Ningbo", "Shenzen", "Otro"], labelEn: "Where do you currently import from?", opcionesEn: ["Shanghai", "Qingdao", "Xiamen", "Hong Kong", "Ningbo", "Shenzhen", "Other"] },
   { tipo: "select", label: "¿Cuántos contenedores mueves por operación?", req: true, opciones: ["1 a 2 contenedores", "3 a 5 contenedores", "6 a 10 contenedores", "Más de 10 contenedores", "Importamos por kilo o CBM (L)"], labelEn: "How many containers do you move per shipment?", opcionesEn: ["1–2 containers", "3–5 containers", "6–10 containers", "More than 10 containers", "We import by kilo or CBM (LCL)"] },
-  { tipo: "select", label: "¿Con qué frecuencia importas?", req: true, opciones: ["Semanal", "Mensual", "Bimestral", "Semestral", "Esporádico (menos de 2 veces por año)"], labelEn: "How often do you import?", opcionesEn: ["Weekly", "Monthly", "Bimonthly", "Semiannual", "Sporadic (fewer than twice a year)"] },
+  { tipo: "select", label: "¿Con qué frecuencia importas?", req: true, opciones: ["Semanal", "Mensual", "Bimestral", "Semestral", "Esporádico (menos de 2 veces por año)"], labelEn: "How often do you import?", opcionesEn: ["Weekly", "Monthly", { label: "Every two months", value: "Bimonthly" }, "Semiannual", "Sporadic (fewer than twice a year)"] },
   { tipo: "select", label: "¿A dónde llega tu carga?", req: true, opciones: ["Guadalajara", "León", "Querétaro", "Aguascalientes", "San Luis Potosí", "Otro"], labelEn: "Where does your cargo arrive?", opcionesEn: ["Guadalajara", "León", "Querétaro", "Aguascalientes", "San Luis Potosí", "Other"] },
   { tipo: "textarea", label: "¿Cuál es tu mayor desafío logístico hoy?", ph: "Cuéntanos brevemente cuál es el principal problema que tiene tu operación de importación hoy", req: false, labelEn: "What's your biggest logistics challenge today?", phEn: "Briefly tell us the main problem with your import operation today" },
 ];
@@ -610,7 +677,8 @@ function campoHTML(c, i, lang = "es") {
   let control;
   if (c.tipo === "select") {
     const opts = [`<option value="" disabled selected>${selectPh}</option>`,
-      ...opciones.map((o) => `<option>${esc(o)}</option>`)].join("");
+      // Opción {label, value}: cambia el texto visible sin cambiar el valor que se guarda.
+      ...opciones.map((o) => (typeof o === "object" ? `<option value="${esc(o.value)}">${esc(o.label)}</option>` : `<option>${esc(o)}</option>`))].join("");
     control = `<select id="${id}" name="${id}"${reqAttr}>${opts}</select>`;
   } else if (c.tipo === "textarea") {
     control = `<textarea id="${id}" name="${id}" rows="4"${ph}${reqAttr}></textarea>`;
@@ -633,15 +701,15 @@ function buildDiagnostico(lang = "es") {
   const t = en
     ? {
         label: "Free logistics diagnostic",
-        h1: "We analyze your operation on the China – Port of Manzanillo – Bajío Region corridor",
+        h1: "Free logistics assessment for imports from China",
         sub: "We show you precisely where the improvement opportunities are in your import flow. No cost. No obligation. With the expertise of a team that operates this corridor every day.",
         bullets: ["We identify the friction points in your current operation.", "We assess whether your import flow can be more stable and predictable.", "We show you how operational control throughout the China–Manzanillo–Bajío corridor directly impacts your production chain."],
         pasosH3: "What happens after you submit the form",
         pasos: ["We review your operation before calling you — we arrive at the conversation having already analyzed your current logistics flow.", "We'll contact you within 24 business hours to schedule the diagnostic conversation.", "In the conversation, we'll show you precisely where the improvement opportunities are and what impact they have on your operation."],
         boton: "Schedule diagnostic",
         privacidad: "Your information is confidential and will not be shared with third parties. We only use it to prepare your diagnostic.",
-        title: "Free Logistics Diagnostic | China – Port of Manzanillo – Bajío Region | Sama Forwarding",
-        desc: "We analyze your import operation on the China – Port of Manzanillo – Bajío Region corridor and show you precisely where the improvement opportunities are. No cost. No obligation.",
+        title: "Free Import Logistics Assessment | Sama Forwarding",
+        desc: "Review your China–Manzanillo–Bajío import flow with our team. Share your origin, destination, volume and frequency for a free logistics assessment.",
         gLabel: "Diagnostic received", gH1: "Your diagnostic is in progress",
         gLead: "We received your information. Before contacting you, we'll review your operation so we can arrive at the conversation with a concrete analysis of your current logistics flow.",
         gP2: "We'll contact you within 24 business hours to schedule the diagnostic conversation.",
@@ -651,15 +719,15 @@ function buildDiagnostico(lang = "es") {
       }
     : {
         label: "Diagnóstico logístico gratuito",
-        h1: "Analizamos tu operación en el corredor China-Puerto Manzanillo-Zona del Bajío",
+        h1: "Diagnóstico logístico para importaciones China–Bajío",
         sub: "Te mostramos con precisión dónde están los puntos de mejora en tu flujo de importación. Sin costo. Sin compromiso. Con el criterio de quien opera este corredor todos los días.",
         bullets: ["Identificamos los puntos de fricción en tu operación actual.", "Evaluamos si tu flujo de importación puede ser más estable y anticipado.", "Te mostramos cómo el control operativo en el corredor impacta directamente tu cadena de producción."],
         pasosH3: "Qué pasa después de que completas el formulario",
         pasos: ["Revisamos tu operación antes de llamarte, llegamos a la conversación ya habiendo analizado tu flujo logístico actual.", "Te contactaremos en 24 horas hábiles para agendar la conversación de diagnóstico.", "En la conversación te mostramos con precisión dónde están los puntos de mejora y qué impacto tienen en tu operación."],
         boton: "Agendar diagnóstico",
         privacidad: "Tu información es confidencial y no será compartida con terceros. Solo la usamos para preparar tu diagnóstico.",
-        title: "Diagnóstico logístico gratuito | China–Manzanillo–Bajío | Sama Forwarding",
-        desc: "Analizamos tu operación de importación en el corredor China–Manzanillo–Bajío sin costo. Te mostramos dónde están los puntos de mejora. Agenda tu diagnóstico.",
+        title: "Diagnóstico logístico gratuito | Sama Forwarding",
+        desc: "Revisemos tu operación China–Manzanillo–Bajío. Comparte origen, destino, volumen y frecuencia para preparar un diagnóstico logístico sin costo.",
         gLabel: "Diagnóstico recibido", gH1: "Tu diagnóstico está en proceso",
         gLead: "Recibimos tu información. Antes de contactarte vamos a revisar tu operación para llegar a la conversación con un análisis concreto de tu flujo logístico actual.",
         gP2: "Te contactaremos en 24 horas hábiles para agendar la conversación de diagnóstico.",
@@ -752,7 +820,7 @@ function buildContacto(lang = "es") {
   ];
   const t = en
     ? {
-        heroLabel: "Direct contact", h1: "Let's talk about your operation on the corridor",
+        heroLabel: "Direct contact", h1: "Contact Sama Forwarding",
         heroSub: "Contact us and tell us what your import operation needs. We'll respond within 24 business hours.",
         datosH2: "Find us", datosP: "We're a company with an active operational presence on the corridor. These are the direct channels to reach the team.",
         telLbl: "Phone", emailLbl: "Email", dirLbl: "Address", horarioLbl: "Hours",
@@ -767,8 +835,8 @@ function buildContacto(lang = "es") {
         ctaLabel: "Want to go deeper?", ctaH2: "If you import from China to the Bajío, we can analyze your entire operation",
         ctaP: "The free logistics diagnostic goes beyond a simple inquiry. We analyze your current import flow on the corridor and show you precisely where the improvement opportunities are, before any sales conversation.",
         ctaBtn: "Get a free logistics diagnostic",
-        title: "Contact | Sama Forwarding — Freight Forwarding China – Port of Manzanillo – Bajío Region",
-        desc: "Contact Sama Forwarding, specialists in freight forwarding on the China – Port of Manzanillo – Bajío Region corridor. Phone, email, WhatsApp, and direct contact form.",
+        title: "Contact Sama Forwarding | China–Mexico Logistics",
+        desc: "Contact Sama Forwarding by phone, WhatsApp or email. Tell us about your imports from China through Manzanillo to Guadalajara and the Bajío.",
         gLabel: "Message received", gH1: "We received your message",
         gLead: "We'll respond within 24 business hours. If your inquiry is urgent, you can message us directly on WhatsApp.",
         gWa: "Message us on WhatsApp now", gSuave: "While you wait for our response, you can learn how we operate the China – Port of Manzanillo – Bajío Region corridor.",
@@ -776,7 +844,7 @@ function buildContacto(lang = "es") {
         gTitle: "Thank you | Contact | Sama Forwarding", gDesc: "We received your message. We'll respond within 24 business hours.",
       }
     : {
-        heroLabel: "Contacto directo", h1: "Hablemos sobre tu operación en el corredor",
+        heroLabel: "Contacto directo", h1: "Contacta a Sama Forwarding",
         heroSub: "Contáctanos y cuéntanos qué necesita tu operación de importación. Te responderemos en menos de 24 horas hábiles.",
         datosH2: "Encuéntranos", datosP: "Somos una empresa con presencia operativa activa en el corredor. Estos son los canales directos para hablar con el equipo.",
         telLbl: "Teléfono", emailLbl: "Email", dirLbl: "Dirección", horarioLbl: "Horario",
@@ -791,8 +859,8 @@ function buildContacto(lang = "es") {
         ctaLabel: "¿Prefieres ir más en profundidad?", ctaH2: "Si importas desde China al Bajío, podemos analizar tu operación completa",
         ctaP: "El diagnóstico logístico gratuito va más allá de una consulta. Analizamos tu flujo de importación actual en el corredor y te mostramos con precisión dónde están los puntos de mejora, antes de cualquier conversación comercial.",
         ctaBtn: "Realiza un diagnóstico logístico gratuito",
-        title: "Contacto | Sama Forwarding – Freight Forwarding China–Manzanillo–Bajío",
-        desc: "Contacta a Sama Forwarding. Teléfono, WhatsApp, email y oficina en Zapopan, Jalisco. Respondemos en 24 horas hábiles.",
+        title: "Contacto | Sama Forwarding",
+        desc: "Contacta a Sama Forwarding por teléfono, WhatsApp o email. Cuéntanos sobre tu operación desde China por Manzanillo hacia Guadalajara y el Bajío.",
         gLabel: "Mensaje recibido", gH1: "Recibimos tu mensaje",
         gLead: "Te responderemos en 24 horas hábiles. Si tu consulta es urgente, puedes escribirnos directamente por WhatsApp.",
         gWa: "Escribir por WhatsApp ahora", gSuave: "Mientras esperas nuestra respuesta, puedes conocer cómo operamos el corredor China–Puerto de Manzanillo– Zona del Bajío.",
@@ -1143,6 +1211,7 @@ buildCorredor("es");
 buildCorredor("en"); // /en/china-manzanillo-bajio-corridor/
 buildServicios("es");
 buildServicios("en"); // /en/services/
+for (const sv of [servicioFlete, servicioTerrestre]) { buildServicioDetalle(sv, "es"); buildServicioDetalle(sv, "en"); }
 buildNosotros("es");
 buildNosotros("en"); // /en/about-us/
 buildCasos("es");
@@ -1161,7 +1230,10 @@ build404("en"); // /en/404.html
 
 // ---- sitemap.xml + robots.txt (F26 — SEO técnico estático) ----
 // Indexables = todo lo emitido salvo gracias (noindex) y la 404.
-const indexables = out.filter((r) => !r.includes("/gracias/") && r !== "/404.html");
+// (El blog y sus artículos los agrega server.js desde la BD: ver src/cms/sitemap.js.)
+const indexables = out.filter(
+  (r) => !r.includes("/gracias/") && !r.includes("/thank-you/") && !r.endsWith("404.html") && !r.startsWith("/prototipo/")
+);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${indexables.map((r) => `  <url><loc>${site.dominio}${r}</loc></url>`).join("\n")}
@@ -1174,6 +1246,9 @@ Allow: /
 Disallow: /prototipo/
 Disallow: /diagnostico-logistico/gracias/
 Disallow: /contacto/gracias/
+Disallow: /en/logistics-diagnostic/thank-you/
+Disallow: /en/contact/thank-you/
+Disallow: /admin/
 
 Sitemap: ${site.dominio}/sitemap.xml
 `;

@@ -11,11 +11,12 @@ const _andreaLinkedin = "https://www.linkedin.com/in/andrea-vergara-carrillo-34b
 
 export const nosotros = {
   es: {
-    title: "Quiénes somos | Sama Forwarding",
-    description: "El equipo detrás del control operativo en el corredor China–Manzanillo–Bajío. Andrea Vergara y un equipo especializado en importación industrial desde China.",
+    title: "Nuestro equipo y enfoque | Sama Forwarding",
+    description: "Conoce al equipo de Sama Forwarding y su enfoque en importaciones recurrentes desde China por Manzanillo hacia plantas y almacenes del Bajío.",
 
     heroLabel: "¿Quiénes somos?",
-    h1: "Simplificamos la complejidad del comercio internacional",
+    h1: "Sama Forwarding: el equipo detrás de tu operación",
+    tagline: "Simplificamos la complejidad del comercio internacional",
     heroSub: "Somos el equipo detrás del control operativo en el corredor China-Manzanillo y Zona del Bajío. Cada persona en Sama Forwarding existe para que tu operación no dependa del azar.",
 
     andrea: {
@@ -60,7 +61,7 @@ export const nosotros = {
       { nombre: "Especialización", sub: "No operamos todos los corredores. Operamos este.", copy: "La especialización en el corredor China–Puerto Manzanillo – Zona del Bajío no es una limitación, es la fuente del conocimiento que nos permite operar con criterio. Un operador que intenta cubrir todos los corredores del mundo conoce ninguno en profundidad. Sama Forwarding eligió conocer a este corredor mejor que nadie. Eso significa saber qué navieras son confiables en la ruta, qué aduanas tienen mayor fricción en ciertos momentos del año y cómo anticipar las variables que un generalista no anticipa porque no las ha vivido." },
       { nombre: "Transparencia", sub: "Informamos antes de que preguntes.", copy: "En logística internacional, la información es poder. El importador que no sabe dónde está su carga no puede planificar su producción ni su inventario. En Sama Forwarding la transparencia no es un valor aspiracional, es un proceso operativo: monitoreo activo del tránsito con actualizaciones proactivas al cliente. No esperamos a que el problema ya haya sucedido para informar. Lo informamos cuando lo detectamos, con el plan de acción correspondiente." },
       { nombre: "Confianza", sub: "Se construye operación por operación. No se declara.", copy: "La confianza en logística internacional no se construye con promesas, se construye con operaciones cumplidas, tiempos respetados e incidencias resueltas. Cada operación que Sama Forwarding gestiona en el corredor China– Puerto Manzanillo– Zona del Bajío es una oportunidad de demostrar que el cliente tomó la decisión correcta al confiar su cadena de suministro a este equipo. Esa es la única medida de confianza que importa." },
-      { nombre: "Compromiso", sub: "La operación no termina cuando sale el barco.", copy: "El compromiso de Sama Forwarding con la operación del cliente no empieza cuando se firma un contrato ni termina cuando la carga llega al puerto. Empieza en la coordinación del booking en China y termina cuando la carga es entregada en la planta o almacén del cliente con la documentación completa. En el medio hay 28 días de seguimiento activo, coordinación aduanal y transferencia terrestre, y en cada uno de esos días el compromiso operativo es el mismo." },
+      { nombre: "Compromiso", sub: "La operación no termina cuando sale el barco.", copy: "El compromiso de Sama Forwarding con la operación del cliente no empieza cuando se firma un contrato ni termina cuando la carga llega al puerto. Empieza en la coordinación del booking en China y termina cuando la carga es entregada en la planta o almacén del cliente con la documentación completa. En el medio hay aproximadamente 28 días de seguimiento activo (varía según cada embarque), coordinación aduanal y transferencia terrestre, y en cada uno de esos días el compromiso operativo es el mismo." },
       { nombre: "Criterio", sub: "La experiencia que se aplica, no que se declara.", copy: "El criterio es el resultado de haber operado el corredor China- Puerto Manzanillo– Zona del Bajío durante años, haber enfrentado las variables que lo afectan y haber desarrollado el juicio para anticiparlas. Cuando Sama Forwarding elige una naviera para una operación específica, elige con criterio." },
     ],
 
@@ -73,11 +74,12 @@ export const nosotros = {
   },
 
   en: {
-    title: "About Us | Sama Forwarding",
-    description: "Meet the Sama Forwarding team. Freight Forwarding specialists on the China – Port of Manzanillo – Bajío Region corridor.",
+    title: "Our Team and Approach | Sama Forwarding",
+    description: "Meet the Sama Forwarding team and learn how we coordinate recurring imports from China through Manzanillo to plants and warehouses in the Bajío.",
 
     heroLabel: "Who we are",
-    h1: "We simplify the complexity of international trade",
+    h1: "Sama Forwarding: the team behind your import operation",
+    tagline: "We simplify the complexity of international trade",
     heroSub: "We're the team behind operational control on the China–Manzanillo and Bajío Region corridor. Every person at Sama Forwarding exists so your operation doesn't depend on chance.",
 
     andrea: {
@@ -122,7 +124,7 @@ export const nosotros = {
       { nombre: "Specialization", sub: "We don't operate every corridor. We operate this one.", copy: "Specializing in the China – Port of Manzanillo – Bajío Region corridor isn't a limitation — it's the source of the knowledge that lets us operate with expertise. An operator trying to cover every corridor in the world knows none of them in depth. Sama Forwarding chose to know this corridor better than anyone. That means knowing which shipping lines are reliable on the route, which customs points have more friction at certain times of year, and how to anticipate the variables a generalist doesn't anticipate because they haven't lived them." },
       { nombre: "Transparency", sub: "We inform before you ask.", copy: "In international logistics, information is power. An importer who doesn't know where their cargo is can't plan their production or inventory. At Sama Forwarding, transparency isn't an aspirational value — it's an operational process: active transit monitoring with proactive client updates. We don't wait for a problem to happen before informing you. We report it the moment we detect it, along with the corresponding action plan." },
       { nombre: "Trust", sub: "It's built shipment by shipment. It's not declared.", copy: "Trust in international logistics isn't built with promises — it's built with completed operations, respected timelines, and resolved incidents. Every operation Sama Forwarding manages on the China – Port of Manzanillo – Bajío Region corridor is an opportunity to demonstrate that the client made the right decision trusting their supply chain to this team. That's the only measure of trust that matters." },
-      { nombre: "Commitment", sub: "The operation doesn't end when the ship departs.", copy: "Sama Forwarding's commitment to the client's operation doesn't start when a contract is signed, and it doesn't end when the cargo reaches the port. It starts with booking coordination in China and ends when the cargo is delivered to the client's plant or warehouse with complete documentation. In between, there are 28 days of active tracking, customs coordination, and ground transfer — and on every one of those days, the operational commitment is the same." },
+      { nombre: "Commitment", sub: "The operation doesn't end when the ship departs.", copy: "Sama Forwarding's commitment to the client's operation doesn't start when a contract is signed, and it doesn't end when the cargo reaches the port. From booking coordination in China to delivery at your plant or warehouse, the process takes approximately 28 days, depending on the shipment. Throughout that time, we coordinate tracking, customs processes and inland transport — and on every one of those days, the operational commitment is the same." },
       { nombre: "Expertise", sub: "Experience that's applied, not just declared.", copy: "Expertise is the result of having operated the China – Port of Manzanillo – Bajío Region corridor for years, having faced the variables that affect it, and having developed the ability to anticipate them. When Sama Forwarding chooses a shipping line for a specific operation, it makes informed decisions." },
     ],
 

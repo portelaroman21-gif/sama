@@ -3,5 +3,8 @@ Allow: /
 Disallow: /prototipo/
 Disallow: /diagnostico-logistico/gracias/
 Disallow: /contacto/gracias/
+Disallow: /en/logistics-diagnostic/thank-you/
+Disallow: /en/contact/thank-you/
+Disallow: /admin/
 
 Sitemap: https://www.samaforwarding.com/sitemap.xml

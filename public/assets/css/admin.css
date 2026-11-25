@@ -232,3 +232,20 @@
 /* ---- Subida de imágenes ---- */
 .adm-upload-btn { margin-top: 8px; font-size: 13px; }
 .adm-modal-field input[type=file] { padding: 8px; border: 1px dashed var(--adm-line); border-radius: 8px; font-size: 13px; background: var(--adm-bg); cursor: pointer; }
+
+/* Versión en inglés: cada campo EN va debajo de su par en español */
+.adm-bi { display: grid; gap: 8px; margin-bottom: 14px; }
+.adm-en-field { position: relative; border-left: 3px solid #00AEEF; padding-left: 10px; margin: -4px 0 12px; }
+.adm-en-field .adm-flag { position: absolute; left: -11px; top: -2px; font-size: 13px; background: #fff; line-height: 1; }
+.adm-titulo--en { font-size: 1.15rem !important; }
+.adm-en-block { margin-top: 22px; border-left: 3px solid #00AEEF; padding-left: 12px; }
+.adm-en-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.adm-en-head .adm-hint { flex: 1 1 260px; }
+.adm-btn--sm { padding: 4px 10px; font-size: 12px; }
+.adm-estado-en { font-size: 13px; margin-top: 6px; }
+
+/* Tablas dentro del editor: mismo estilo que en la web (fila 1 azul SAMA) */
+.ql-editor table { border-collapse: collapse; width: 100%; }
+.ql-editor table td, .ql-editor table th { border: 1px solid #cfd8e0; padding: 8px 10px; background: #fff; }
+.ql-editor table tr:first-child td, .ql-editor table thead th { background: #0E76BC; color: #fff; font-weight: 700; }
+.ql-editor table tr:first-child td[style*="background"], .ql-editor table thead th[style*="background"] { color: inherit; }

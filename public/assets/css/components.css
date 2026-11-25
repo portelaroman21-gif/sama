@@ -481,6 +481,7 @@ details[open] summary::after { content: "–"; }
 .flip-back p { margin: 0; font-size: .9rem; line-height: 1.5; }
 .flip-etapa { font-weight: 700; color: var(--color-azul-profundo); }
 .flip-tiempo { font-size: 1.5rem; font-weight: 900; color: var(--color-azul-sama); margin-top: .4rem; }
+.flip-nota { display: block; font-size: .8rem; font-weight: 600; opacity: .85; margin-top: .3rem; }
 .flip--total .flip-front { background: var(--color-azul-claro); }
 .valor-flip { min-height: 240px; }
 .valor-flip .flip-inner { min-height: 240px; }
@@ -696,3 +697,26 @@ html, body { overflow-x: clip; }
 }
 .lang-toggle:hover { background: var(--color-azul-claro); border-color: var(--color-azul-sama); }
 .lang-toggle .flag { display: block; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0, 0, 0, .06); }
+
+/* ---- Páginas de servicio U04 / U05 (Semana 16/11) ---- */
+.serv-detalle { max-width: 820px; }
+.serv-block { margin-bottom: 2.25rem; }
+.serv-block h2 { margin-bottom: .75rem; }
+.serv-steps, .serv-list { padding-left: 1.4rem; margin: 0 0 1rem; }
+.serv-steps li, .serv-list li { margin-bottom: .4rem; }
+.serv-table-wrap { overflow-x: auto; margin: 0 0 1rem; }
+.serv-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.serv-table th, .serv-table td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid #dde5ec; }
+.serv-table thead th { background: var(--color-azul-profundo); color: #fff; font-weight: 700; }
+.serv-table tbody th { color: var(--color-azul-profundo); font-weight: 700; white-space: nowrap; }
+.serv-related { margin-top: 1rem; }
+.flip-back .flip-link { display: inline-block; margin-top: .75rem; color: #fff; font-weight: 700; text-decoration: underline; }
+/* Tablas de artículos del blog (creadas con el editor). Estilo SAMA por
+   defecto: fila 1 azul, resto blanco, bordes grises. Los colores que se
+   elijan en el editor (estilo en la celda) tienen prioridad. */
+.rt { overflow-x: auto; }
+.rt table { width: 100% !important; border-collapse: collapse; margin: 1.5rem 0; font-size: .95rem; }
+.rt td, .rt th { text-align: left; padding: .7rem .9rem; border: 1px solid #cfd8e0; background: #fff; vertical-align: top; }
+.rt td p, .rt th p { margin: 0; }
+.rt tr:first-child td, .rt thead th { background: var(--color-azul-profundo); color: #fff; font-weight: 700; }
+.rt tr:first-child td[style*="background"], .rt thead th[style*="background"] { color: inherit; }

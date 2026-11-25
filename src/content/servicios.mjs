@@ -10,14 +10,14 @@
 
 export const serviciosMeta = {
   // SEO (title del doc — condensar a ≤60 en F26/SEO)
-  title: "Servicios de Freight Forwarding | China-Manzanillo-Bajío | Sama Forwarding",
-  description: "Portafolio de freight forwarding para el corredor China–Manzanillo–Bajío: flete marítimo, agencia aduanal, transporte, almacenaje y seguro de carga.",
+  title: "Servicios logísticos China–México | Sama Forwarding",
+  description: "Conoce nuestros servicios de flete marítimo, transporte, almacenaje y seguro de carga para importaciones desde China por Manzanillo hacia el Bajío.",
 
   // Sección 1 — Hero
   hero: {
     label: "Servicios",
     // NOTA: el doc lista dos H1 (uno en el bloque SEO, otro en el Hero). Se usa el del Hero.
-    h1: "Soluciones logísticas con control operativo en el corredor China-Manzanillo-Bajío",
+    h1: "Servicios logísticos para importaciones China–México",
     subtitulo: "No ofrecemos todos los servicios del mundo. Ofrecemos lo que tu operación necesita para importar desde China a la Zona del Bajío con control en cada etapa",
   },
 
@@ -39,11 +39,11 @@ export const serviciosMeta = {
 
 // EN — Copy Deck ES-EN (tal cual). Estructura espejo de serviciosMeta.
 export const serviciosMetaEn = {
-  title: "Freight Forwarding Services | China–Manzanillo–Bajío | Sama Forwarding",
-  description: "Ocean freight, transport, and storage on the China–Manzanillo–Bajío corridor. Operational control at every stage.",
+  title: "China–Mexico Logistics Services | Sama Forwarding",
+  description: "Explore ocean freight, inland transport, warehousing and cargo insurance for imports from China through Manzanillo to the Bajío.",
   hero: {
     label: "Services",
-    h1: "Logistics solutions with operational control on the China–Manzanillo–Bajío corridor",
+    h1: "Logistics services for imports from China to Mexico",
     subtitulo: "We don't offer every service in the world. We offer what your operation needs to import from China to the Bajío Region with control at every stage.",
   },
   grid: {

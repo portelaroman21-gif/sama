@@ -74,6 +74,31 @@
   Quill.register(VideoFigure, true);
   Quill.register(HrBlot, true);
 
+  // ---- Tablas (quill-table-better) ----
+  // Agregar / quitar filas y columnas, combinar celdas y cambiar colores desde
+  // el menú que aparece al hacer clic en la tabla. Estilo SAMA por defecto
+  // (fila 1 azul, resto blanco, bordes grises): ver .rt table en components.css.
+  var HAS_TABLES = typeof window.QuillTableBetter !== "undefined";
+  if (HAS_TABLES) Quill.register({ "modules/table-better": window.QuillTableBetter }, true);
+  var ES_TABLAS = {
+    col: "Columna", insColL: "Insertar columna a la izquierda", insColR: "Insertar columna a la derecha", delCol: "Eliminar columna",
+    selCol: "Seleccionar columna", row: "Fila", headerRow: "Fila de encabezado", insRowAbv: "Insertar fila arriba",
+    insRowBlw: "Insertar fila abajo", delRow: "Eliminar fila", selRow: "Seleccionar fila", mCells: "Combinar celdas",
+    sCell: "Dividir celda", tblProps: "Propiedades de la tabla", cellProps: "Propiedades de la celda",
+    insParaOTbl: "Insertar párrafo fuera de la tabla", insB4: "Insertar antes", insAft: "Insertar después",
+    copyTable: "Copiar tabla", delTable: "Eliminar tabla", border: "Borde", color: "Color", width: "Ancho",
+    background: "Fondo", dims: "Dimensiones", height: "Alto", padding: "Relleno",
+    tblCellTxtAlm: "Alineación del texto de la celda", alCellTxtL: "Alinear a la izquierda", alCellTxtC: "Centrar",
+    alCellTxtR: "Alinear a la derecha", jusfCellTxt: "Justificar", alCellTxtT: "Alinear arriba", alCellTxtM: "Alinear al medio",
+    alCellTxtB: "Alinear abajo", dimsAlm: "Dimensiones y alineación", alTblL: "Tabla a la izquierda", tblC: "Tabla centrada",
+    alTblR: "Tabla a la derecha", save: "Guardar", cancel: "Cancelar",
+    colorMsg: 'Color inválido. Probá "#0E76BC", "rgb(14,118,188)" o "white".',
+    dimsMsg: 'Valor inválido. Probá "10px", "2em", "50%" o solo "2".',
+    colorPicker: "Elegir color", removeColor: "Quitar color", black: "Negro", dimGrey: "Gris oscuro", grey: "Gris",
+    lightGrey: "Gris claro", white: "Blanco", red: "Rojo", orange: "Naranja", yellow: "Amarillo", lightGreen: "Verde claro",
+    green: "Verde", aquamarine: "Aguamarina", turquoise: "Turquesa", lightBlue: "Celeste", blue: "Azul", purple: "Violeta",
+  };
+
   var icons = Quill.import("ui/icons");
   icons["hr"] = '<svg viewbox="0 0 18 18"><line class="ql-stroke" x1="3" y1="9" x2="15" y2="9"></line></svg>';
 
@@ -282,29 +307,45 @@
   // ---- Init ----
   var mount = document.getElementById("editor");
   if (!mount) return;
-  var quill = new Quill("#editor", {
-    theme: "snow",
-    placeholder: "Escribí el contenido del artículo…",
-    modules: {
+  function makeEditor(sel, placeholder) {
+    var modules = {
       toolbar: {
         container: [
           [{ header: [2, 3, false] }],
-          ["bold", "italic", "underline"],
+          ["bold", "italic", "underline", { color: [] }],
           [{ list: "ordered" }, { list: "bullet" }],
           ["blockquote", "link"],
-          ["image", "video", "hr"],
+          ["image", "video", "hr"].concat(HAS_TABLES ? ["table-better"] : []),
         ],
         handlers: { image: imageHandler, video: videoHandler, hr: hrHandler },
       },
-    },
-  });
-
-  // Carga el contenido existente (edición)
-  var tpl = document.querySelector("[data-contenido-inicial]");
-  var initialHtml = tpl ? (tpl.innerHTML || "").trim() : "";
-  if (initialHtml) {
-    quill.clipboard.dangerouslyPasteHTML(initialHtml, "silent");
+    };
+    if (HAS_TABLES) {
+      modules.table = false;
+      modules["table-better"] = {
+        language: { name: "es_AR", content: ES_TABLAS },
+        menus: ["column", "row", "merge", "table", "cell", "wrap", "delete"],
+        toolbarTable: true,
+      };
+      modules.keyboard = { bindings: window.QuillTableBetter.keyboardBindings };
+    }
+    return new Quill(sel, { theme: "snow", placeholder: placeholder, modules: modules });
   }
+  // Carga el HTML guardado. Con tablas hay que usar convert + updateContents
+  // (dangerouslyPasteHTML/setContents las rompe, según la doc del plugin).
+  function loadInitial(q, tplSel) {
+    var tpl = document.querySelector(tplSel);
+    var html = tpl ? (tpl.innerHTML || "").trim() : "";
+    if (!html) return;
+    var delta = q.clipboard.convert({ html: html });
+    q.updateContents(delta, Quill.sources.SILENT);
+    q.history.clear();
+  }
+  var quill = makeEditor("#editor", "Escribí el contenido del artículo…");
+  loadInitial(quill, "[data-contenido-inicial]");
+  // Versión en inglés (opcional): segundo editor con la misma barra.
+  var quillEn = document.getElementById("editor-en") ? makeEditor("#editor-en", "Article content in English…") : null;
+  if (quillEn) loadInitial(quillEn, "[data-contenido-inicial-en]");
 
   // ---- Slug automático desde el título ----
   function slugify(s) {
@@ -325,9 +366,8 @@
     });
   }
 
-  // ---- Subir la imagen destacada desde el equipo ----
-  var imgDest = document.querySelector("[name=imagen_destacada]");
-  if (imgDest) {
+  // ---- Subir la imagen destacada (ES y EN) desde el equipo ----
+  document.querySelectorAll("[data-upload]").forEach(function (imgDest) {
     var upBtn = document.createElement("button");
     upBtn.type = "button";
     upBtn.className = "adm-btn adm-upload-btn";
@@ -355,6 +395,17 @@
       });
       fileIn.value = "";
     });
+  });
+
+  // ---- Copiar el contenido en español al editor en inglés (base para traducir) ----
+  var copyBtn = document.querySelector("[data-copy-es]");
+  if (copyBtn && quillEn) {
+    copyBtn.addEventListener("click", function () {
+      if (quillEn.getText().trim() && !confirm("El contenido en inglés no está vacío. ¿Reemplazarlo por el texto en español?")) return;
+      quillEn.setContents([], Quill.sources.SILENT);
+      var delta = quillEn.clipboard.convert({ html: quill.root.innerHTML });
+      quillEn.updateContents(delta, Quill.sources.USER);
+    });
   }
 
   // ---- Sincroniza HTML + valida al enviar ----
@@ -363,6 +414,8 @@
   if (form && hidden) {
     form.addEventListener("submit", function (e) {
       hidden.value = quill.root.innerHTML;
+      var hiddenEn = document.querySelector("[data-contenido-en]");
+      if (hiddenEn && quillEn) hiddenEn.value = quillEn.getText().trim() ? quillEn.root.innerHTML : "";
       var btn = e.submitter;
       if (btn && btn.value === "publicar") {
         var img = form.querySelector("[name=imagen_destacada]");

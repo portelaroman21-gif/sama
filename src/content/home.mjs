@@ -5,13 +5,14 @@
 
 export const home = {
   es: {
-    title: "Freight Forwarding China–México | Sama Forwarding",
-    description: "Freight forwarding especializado en el corredor China–Manzanillo–Bajío. Controlamos tu importación de punta a punta. Agenda un diagnóstico sin costo.",
+    title: "Freight forwarder China–México | Sama Forwarding",
+    description: "Coordinamos importaciones desde China por Manzanillo hacia el Bajío, con seguimiento y criterio operativo. Agenda un diagnóstico logístico gratuito.",
 
     hero: {
       label: "Freight Forwarder especializado",
-      h1: "No movemos carga. Tomamos decisiones que impactan tu operación",
-      apoyo: "Control operativo en el corredor China – Manzanillo – Zona del Bajío",
+      // H1 descriptivo (Metadatos U01); la frase de marca queda como apoyo (Copies).
+      h1: "Freight forwarder para el corredor China–Manzanillo–Bajío",
+      apoyo: "No movemos carga. Tomamos decisiones que impactan tu operación",
       ctaPrimario: { label: "Agendar diagnóstico logístico", href: "/diagnostico-logistico/" },
       ctaSecundario: { label: "Ver cómo trabajamos", href: "#proceso" },
       video: "/assets/video/hero-home.mp4",
@@ -43,13 +44,13 @@ export const home = {
   },
 
   en: {
-    title: "Freight Forwarding China–Mexico | Operational Control Manzanillo–Bajío | Sama Forwarding",
-    description: "We manage imports from China to the Bajío with full operational control. Ocean freight and ground transportation. China–Manzanillo corridor.",
+    title: "China to Mexico Freight Forwarder | Sama Forwarding",
+    description: "Coordinate imports from China through Manzanillo to the Bajío with shipment visibility and operational support. Request a free logistics assessment.",
 
     hero: {
       label: "Specialized Freight Forwarder",
-      h1: "We don't just move cargo. We make decisions that impact your operation",
-      apoyo: "Operational control on the China – Manzanillo – Bajío Region corridor",
+      h1: "Freight forwarding from China to Mexico via Manzanillo",
+      apoyo: "We don't just move cargo. We make decisions that impact your operation",
       ctaPrimario: { label: "Schedule a logistics diagnostic", href: "/en/logistics-diagnostic/" },
       ctaSecundario: { label: "See how we work", href: "#proceso" },
       video: "/assets/video/hero-home.mp4",

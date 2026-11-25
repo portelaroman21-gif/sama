@@ -11,7 +11,7 @@ const router = Router();
 
 async function loadCategories() {
   const { rows } = await query(
-    `SELECT c.id, c.nombre, c.slug, c.parent_id,
+    `SELECT c.id, c.nombre, c.nombre_en, c.slug, c.parent_id,
             (SELECT COUNT(*)::int FROM article_categories ac WHERE ac.category_id = c.id) AS n
        FROM categories c
       ORDER BY c.nombre`
@@ -49,7 +49,7 @@ function page({ cats, editing, user, error = "" }) {
         .map((p) => {
           const hijos = cats.filter((c) => c.parent_id === p.id);
           const rowHtml = (c, isHijo) => `<tr${isHijo ? ' class="adm-cat-hijo"' : ""}>
-        <td>${isHijo ? "↳ " : ""}<strong>${esc(c.nombre)}</strong></td>
+        <td>${isHijo ? "↳ " : ""}<strong>${esc(c.nombre)}</strong>${c.nombre_en ? `<br><small>EN: ${esc(c.nombre_en)}</small>` : ""}</td>
         <td><code>/blog/categoria/${esc(c.slug)}/</code></td>
         <td>${isHijo ? esc(nameOf(c.parent_id)) : "—"}</td>
         <td>${c.n}</td>
@@ -74,6 +74,9 @@ function page({ cats, editing, user, error = "" }) {
         ${editing ? `<input type="hidden" name="id" value="${editing.id}">` : ""}
         <label class="adm-field">Nombre
           <input type="text" name="nombre" required value="${esc(editing?.nombre || "")}" placeholder="Ej: Logística de importación">
+        </label>
+        <label class="adm-field">Nombre en inglés <span class="adm-req">para /en/blog/</span>
+          <input type="text" name="nombre_en" value="${esc(editing?.nombre_en || "")}" placeholder="Ej: Imports from China">
         </label>
         <label class="adm-field">URL (slug) <span class="adm-req">opcional</span>
           <input type="text" name="slug" value="${esc(editing?.slug || "")}" placeholder="se-genera-del-nombre">
@@ -117,6 +120,7 @@ router.post("/", async (req, res, next) => {
   try {
     const id = req.body.id ? Number(req.body.id) : null;
     const nombre = String(req.body.nombre || "").trim();
+    const nombreEn = String(req.body.nombre_en || "").trim() || null;
     const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
     if (!nombre) {
       const cats = await loadCategories();
@@ -124,9 +128,9 @@ router.post("/", async (req, res, next) => {
     }
     const slug = await uniqueSlug(slugify(req.body.slug || nombre), id);
     if (id) {
-      await query("UPDATE categories SET nombre=$1, slug=$2, parent_id=$3 WHERE id=$4", [nombre, slug, parentId, id]);
+      await query("UPDATE categories SET nombre=$1, slug=$2, parent_id=$3, nombre_en=$5 WHERE id=$4", [nombre, slug, parentId, id, nombreEn]);
     } else {
-      await query("INSERT INTO categories(nombre, slug, parent_id) VALUES ($1,$2,$3)", [nombre, slug, parentId]);
+      await query("INSERT INTO categories(nombre, slug, parent_id, nombre_en) VALUES ($1,$2,$3,$4)", [nombre, slug, parentId, nombreEn]);
     }
     res.redirect("/admin/categorias");
   } catch (err) {

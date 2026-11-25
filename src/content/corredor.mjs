@@ -6,11 +6,11 @@
    ============================================================ */
 
 const _es = {
-  title: "Corredor China–Manzanillo–Bajío | Control operativo | Sama Forwarding",
-  description: "Control operativo en el corredor China–Puerto de Manzanillo–Zona del Bajío: tiempos, riesgos y FAQ para importadores industriales. Tránsito de 21 días.",
+  title: "Logística China–Manzanillo–Bajío | Sama Forwarding",
+  description: "Conoce las etapas, riesgos y decisiones de tu importación desde China por Manzanillo hasta el Bajío. Revisemos el alcance de tu operación.",
 
   heroLabel: "Nuestro corredor",
-  h1: "Control operativo en el corredor China – Puerto de Manzanillo – Zona del Bajío",
+  h1: "Control operativo en el corredor China–Manzanillo–Bajío",
   heroSub: "No operamos todos los corredores del mundo. Operamos este. Con el nivel de detalle que solo da el conocimiento acumulado de cada operación, cada aduana, cada naviera y cada kilómetro entre el puerto y el Bajío.",
 
   porque: {
@@ -34,7 +34,7 @@ const _es = {
     { etapa: "Despacho aduanal en Manzanillo", tiempo: "5 días", gestion: "Clasificación correcta desde origen. Documentación completa." },
     { etapa: "Transporte terrestre al Bajío", tiempo: "1 día", gestion: "Unidades dedicadas. Coordinación inmediata post-liberación." },
   ],
-  total: { etapa: "TIEMPO TOTAL DEL CORREDOR", tiempo: "28 días", gestion: "Control operativo en cada etapa reduce variabilidad y protege los tiempos planeados." },
+  total: { etapa: "TIEMPO TOTAL DEL CORREDOR", tiempo: "Aproximadamente 28 días", nota: "Varía según cada embarque.", gestion: "Control operativo en cada etapa reduce variabilidad y protege los tiempos planeados." },
 
   riesgosIntro: {
     h2: "Los riesgos del corredor y cómo los gestionamos",
@@ -73,11 +73,11 @@ const _es = {
 };
 
 const _en = {
-  title: "China–Manzanillo–Bajío Corridor | Import Operational Control | Sama Forwarding",
-  description: "We operate the China–Port of Manzanillo–Bajío Region corridor with operational control at every stage. Ocean freight, monitoring, and final delivery.",
+  title: "China–Manzanillo–Bajío Logistics | Sama Forwarding",
+  description: "Explore the stages, timelines and coordination behind imports from China through Manzanillo to the Bajío. Plan your operation with Sama Forwarding.",
 
   heroLabel: "Our corridor",
-  h1: "Operational control on the China – Port of Manzanillo – Bajío Region corridor",
+  h1: "Logistics for the China–Manzanillo–Bajío corridor",
   heroSub: "We don't operate every corridor in the world. We operate this one. With the level of detail that only comes from accumulated knowledge of every operation, every customs process, every shipping line, and every kilometer between the port and the Bajío.",
 
   porque: {
@@ -101,7 +101,7 @@ const _en = {
     { etapa: "Customs clearance in Manzanillo", tiempo: "5 days", gestion: "Correct classification from origin. Complete documentation." },
     { etapa: "Ground transport to the Bajío", tiempo: "1 day", gestion: "Dedicated units. Immediate coordination post-release." },
   ],
-  total: { etapa: "TOTAL CORRIDOR TIME", tiempo: "28 days", gestion: "Operational control at every stage reduces variability and protects planned timelines." },
+  total: { etapa: "ESTIMATED TOTAL CORRIDOR TIME", tiempo: "Approximately 28 days", nota: "Actual timing varies by shipment.", gestion: "Operational control at every stage reduces variability and protects planned timelines." },
 
   riesgosIntro: {
     h2: "Corridor risks and how we manage them",
