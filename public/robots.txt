@@ -3,6 +3,7 @@ Allow: /
 Disallow: /prototipo/
 Disallow: /diagnostico-logistico/gracias/
 Disallow: /contacto/gracias/
+Disallow: /calendario-2027/gracias/
 Disallow: /en/logistics-diagnostic/thank-you/
 Disallow: /en/contact/thank-you/
 Disallow: /admin/

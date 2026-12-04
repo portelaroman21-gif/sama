@@ -11,7 +11,7 @@ const router = Router();
 
 async function loadCategories() {
   const { rows } = await query(
-    `SELECT c.id, c.nombre, c.nombre_en, c.slug, c.parent_id,
+    `SELECT c.id, c.nombre, c.nombre_en, c.slug, c.slug_en, c.parent_id,
             (SELECT COUNT(*)::int FROM article_categories ac WHERE ac.category_id = c.id) AS n
        FROM categories c
       ORDER BY c.nombre`
@@ -35,6 +35,18 @@ async function uniqueSlug(base, excludeId = null) {
   }
 }
 
+async function uniqueSlugEn(root, excludeId = null) {
+  let slug = root;
+  for (let i = 2; ; i++) {
+    const { rows } = await query(
+      "SELECT id FROM categories WHERE slug_en=$1 AND ($2::int IS NULL OR id <> $2)",
+      [slug, excludeId]
+    );
+    if (!rows.length) return slug;
+    slug = `${root}-${i}`;
+  }
+}
+
 function page({ cats, editing, user, error = "" }) {
   const padres = cats.filter((c) => !c.parent_id);
   const parentOptions = padres
@@ -50,7 +62,7 @@ function page({ cats, editing, user, error = "" }) {
           const hijos = cats.filter((c) => c.parent_id === p.id);
           const rowHtml = (c, isHijo) => `<tr${isHijo ? ' class="adm-cat-hijo"' : ""}>
         <td>${isHijo ? "↳ " : ""}<strong>${esc(c.nombre)}</strong>${c.nombre_en ? `<br><small>EN: ${esc(c.nombre_en)}</small>` : ""}</td>
-        <td><code>/blog/categoria/${esc(c.slug)}/</code></td>
+        <td><code>/blog/categoria/${esc(c.slug)}/</code>${c.nombre_en ? `<br><code>/en/blog/category/${esc(c.slug_en || c.slug)}/</code>` : ""}</td>
         <td>${isHijo ? esc(nameOf(c.parent_id)) : "—"}</td>
         <td>${c.n}</td>
         <td class="adm-cell-acc">
@@ -80,6 +92,9 @@ function page({ cats, editing, user, error = "" }) {
         </label>
         <label class="adm-field">URL (slug) <span class="adm-req">opcional</span>
           <input type="text" name="slug" value="${esc(editing?.slug || "")}" placeholder="se-genera-del-nombre">
+        </label>
+        <label class="adm-field">URL en inglés (slug) <span class="adm-req">opcional · se genera del nombre en inglés</span>
+          <input type="text" name="slug_en" value="${esc(editing?.slug_en || "")}" placeholder="imports-from-china">
         </label>
         <label class="adm-field">Categoría padre
           <select name="parent_id">
@@ -127,10 +142,13 @@ router.post("/", async (req, res, next) => {
       return res.send(page({ cats, editing: id ? cats.find((c) => c.id === id) : null, user: req.user, error: "El nombre es obligatorio." }));
     }
     const slug = await uniqueSlug(slugify(req.body.slug || nombre), id);
+    // Slug en inglés: el escrito o, si hay nombre en inglés, generado de él.
+    const slugEnBase = slugify(req.body.slug_en || nombreEn || "");
+    const slugEn = slugEnBase ? await uniqueSlugEn(slugEnBase, id) : null;
     if (id) {
-      await query("UPDATE categories SET nombre=$1, slug=$2, parent_id=$3, nombre_en=$5 WHERE id=$4", [nombre, slug, parentId, id, nombreEn]);
+      await query("UPDATE categories SET nombre=$1, slug=$2, parent_id=$3, nombre_en=$5, slug_en=$6 WHERE id=$4", [nombre, slug, parentId, id, nombreEn, slugEn]);
     } else {
-      await query("INSERT INTO categories(nombre, slug, parent_id, nombre_en) VALUES ($1,$2,$3,$4)", [nombre, slug, parentId, nombreEn]);
+      await query("INSERT INTO categories(nombre, slug, parent_id, nombre_en, slug_en) VALUES ($1,$2,$3,$4,$5)", [nombre, slug, parentId, nombreEn, slugEn]);
     }
     res.redirect("/admin/categorias");
   } catch (err) {

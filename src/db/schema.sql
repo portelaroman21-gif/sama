@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- origen distingue los 3 grupos: diagnostico | contacto | nurturing(PDF)
 CREATE TABLE IF NOT EXISTS leads (
   id            SERIAL PRIMARY KEY,
-  origen        TEXT NOT NULL CHECK (origen IN ('diagnostico','contacto','nurturing')),
+  origen        TEXT NOT NULL CHECK (origen IN ('diagnostico','contacto','nurturing','calendario-2027')),
   nombre        TEXT NOT NULL,
   empresa       TEXT,
   cargo         TEXT,
@@ -141,8 +141,24 @@ ALTER TABLE articles ADD COLUMN IF NOT EXISTS contenido_html_en TEXT;
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_alt_en TEXT;
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_caption_en TEXT;
 ALTER TABLE categories ADD COLUMN IF NOT EXISTS nombre_en TEXT;
+-- URL propia de la categoría en inglés (/en/blog/category/<slug_en>/; vacío = mismo slug).
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS slug_en TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS categories_slug_en_uq ON categories (slug_en) WHERE slug_en IS NOT NULL AND slug_en <> '';
 -- Slug propio de la versión en inglés (opcional; vacío = mismo slug que en español).
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS slug_en TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS articles_slug_en_uq ON articles (slug_en) WHERE slug_en IS NOT NULL AND slug_en <> '';
 -- Imagen destacada propia de la versión en inglés (opcional; vacío = la misma).
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS imagen_destacada_en TEXT;
+
+-- ---- Seguimiento de campañas (UTM) y datos del Calendario 2027 ----
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_source TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_medium TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_campaign TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_content TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS importa_china TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS modalidad TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS embarque_proximo TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS acepta_comercial BOOLEAN;
+-- Nuevo origen de lead: calendario-2027 (amplía el CHECK en BDs ya creadas).
+ALTER TABLE leads DROP CONSTRAINT IF EXISTS leads_origen_check;
+ALTER TABLE leads ADD CONSTRAINT leads_origen_check CHECK (origen IN ('diagnostico','contacto','nurturing','calendario-2027'));

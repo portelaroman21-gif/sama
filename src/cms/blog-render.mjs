@@ -23,7 +23,8 @@ const articleUrl = (slug, lang) => (lang === "en" ? `/en/blog/${slug}/` : `/blog
 // Slug de la versión EN: el propio (slug_en) o, si no tiene, el mismo que en español.
 const enSlug = (a) => (a.slug_en && String(a.slug_en).trim()) || a.slug;
 const urlOf = (a, lang) => articleUrl(lang === "en" ? enSlug(a) : a.slug, lang);
-const catUrl = (slug, lang) => (lang === "en" ? `/en/blog/categoria/${slug}/` : `/blog/categoria/${slug}/`);
+// Categoría: en inglés usa /en/blog/category/ y su slug propio (si lo tiene).
+const catUrl = (c, lang) => (lang === "en" ? `/en/blog/category/${(c.slug_en || "").trim() || c.slug}/` : `/blog/categoria/${c.slug}/`);
 
 const fmtDate = (d, lang) => {
   if (!d) return "";
@@ -111,7 +112,7 @@ const T = {
 async function categoriesForArticles(ids) {
   if (!ids.length) return new Map();
   const { rows } = await query(
-    `SELECT ac.article_id, c.id, c.nombre, c.nombre_en, c.slug
+    `SELECT ac.article_id, c.id, c.nombre, c.nombre_en, c.slug, c.slug_en
        FROM article_categories ac JOIN categories c ON c.id = ac.category_id
       WHERE ac.article_id = ANY($1) ORDER BY c.nombre`,
     [ids]
@@ -119,7 +120,7 @@ async function categoriesForArticles(ids) {
   const map = new Map();
   for (const r of rows) {
     if (!map.has(r.article_id)) map.set(r.article_id, []);
-    map.get(r.article_id).push({ id: r.id, nombre: r.nombre, nombre_en: r.nombre_en, slug: r.slug });
+    map.get(r.article_id).push({ id: r.id, nombre: r.nombre, nombre_en: r.nombre_en, slug: r.slug, slug_en: r.slug_en });
   }
   return map;
 }
@@ -127,7 +128,7 @@ async function categoriesForArticles(ids) {
 async function allCategoriesWithCount(lang = "es") {
   const extra = lang === "en" ? ` AND ${TRANSLATED_SQL}` : "";
   const { rows } = await query(
-    `SELECT c.id, c.nombre, c.nombre_en, c.slug, COUNT(a.id)::int AS n
+    `SELECT c.id, c.nombre, c.nombre_en, c.slug, c.slug_en, COUNT(a.id)::int AS n
        FROM categories c
        LEFT JOIN article_categories ac ON ac.category_id = c.id
        LEFT JOIN articles a ON a.id = ac.article_id AND a.estado = 'publicado'${extra}
@@ -141,9 +142,18 @@ export async function renderBlogIndex({ categoriaSlug = null, lang = "es" } = {}
   const t = T[lang] || T.es;
   let cat = null;
   if (categoriaSlug) {
-    const r = await query("SELECT id, nombre, nombre_en, slug FROM categories WHERE slug=$1", [categoriaSlug]);
+    // En inglés se acepta el slug propio (slug_en) o el de español; si llega
+    // por el de español y existe uno en inglés, 301 a la URL en inglés.
+    const r = lang === "en"
+      ? await query(
+          `SELECT id, nombre, nombre_en, slug, slug_en FROM categories
+            WHERE slug_en = $1 OR slug = $1 ORDER BY (slug_en = $1) DESC NULLS LAST LIMIT 1`,
+          [categoriaSlug]
+        )
+      : await query("SELECT id, nombre, nombre_en, slug, slug_en FROM categories WHERE slug=$1", [categoriaSlug]);
     if (!r.rows.length) return null;
     cat = r.rows[0];
+    if (lang === "en" && catUrl(cat, "en") !== `/en/blog/category/${categoriaSlug}/`) return { redirect: catUrl(cat, "en"), permanent: true };
   }
 
   const onlyEn = lang === "en" ? ` AND ${TRANSLATED_SQL}` : "";
@@ -165,7 +175,7 @@ export async function renderBlogIndex({ categoriaSlug = null, lang = "es" } = {}
 
   const chips =
     `<a class="blog-chip${categoriaSlug ? "" : " is-active"}" href="${lang === "en" ? "/en/blog/" : "/blog/"}">${esc(t.chipTodos)}</a>` +
-    cats.map((c) => `<a class="blog-chip${c.slug === categoriaSlug ? " is-active" : ""}" href="${catUrl(c.slug, lang)}">${esc(catName(c, lang))} <span>${c.n}</span></a>`).join("");
+    cats.map((c) => `<a class="blog-chip${cat && c.id === cat.id ? " is-active" : ""}" href="${catUrl(c, lang)}">${esc(catName(c, lang))} <span>${c.n}</span></a>`).join("");
 
   const cards = articles.length
     ? articles.map((a) => {
@@ -189,7 +199,10 @@ export async function renderBlogIndex({ categoriaSlug = null, lang = "es" } = {}
   const catLabelName = cat ? catName(cat, lang) : "";
   const titulo = cat ? `Blog — ${catLabelName} | Sama Forwarding` : t.titIndex;
   const desc = cat ? t.descCat(catLabelName) : t.descIndex;
-  const canonical = cat ? catUrl(cat.slug, lang) : lang === "en" ? "/en/blog/" : "/blog/";
+  const canonical = cat ? catUrl(cat, lang) : lang === "en" ? "/en/blog/" : "/blog/";
+  const alternates = cat
+    ? { es: site.dominio + catUrl(cat, "es"), en: site.dominio + catUrl(cat, "en") }
+    : { es: site.dominio + "/blog/", en: site.dominio + "/en/blog/" };
 
   const main = `
   ${breadcrumb(
@@ -215,6 +228,7 @@ export async function renderBlogIndex({ categoriaSlug = null, lang = "es" } = {}
     title: titulo,
     description: desc,
     canonical,
+    alternates,
     bodyClass: "page-blog",
     head: await blogHead(),
     main,
@@ -256,7 +270,7 @@ export async function renderArticle(slug, lang = "es") {
 
   const url = `${site.dominio}${urlOf(a, lang)}`;
   const img = a.imagen_destacada ? `${site.dominio}${a.imagen_destacada}` : `${site.dominio}/assets/img/og-default.jpg`;
-  const catLinks = acats.map((c) => `<a href="${catUrl(c.slug, lang)}" rel="category">${esc(catName(c, lang))}</a>`).join("");
+  const catLinks = acats.map((c) => `<a href="${catUrl(c, lang)}" rel="category">${esc(catName(c, lang))}</a>`).join("");
 
   const figura = a.imagen_destacada
     ? `<figure class="art-hero-media">

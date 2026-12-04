@@ -70,3 +70,30 @@ npm run wireframes
 - Contacto oficial único: Tel **33-2153-3756** · WhatsApp **+52 33 1466 5908** · **info@samaforwarding.com**
 - Tránsito marítimo: **21 días** (unificado en todo el sitio).
 - Contenido clave siempre en el HTML del servidor, nunca solo por JavaScript.
+
+## Calendario 2027 (landing de campaña, dic. 2026)
+
+- Página: `/calendario-2027/` (sin enlace en el menú, fuera del sitemap). Gracias: `/calendario-2027/gracias/` (noindex).
+- PDF estable: `/assets/calendario/calendario-operativo-corredor-2027.pdf`. Para reemplazarlo, subir otro archivo con el **mismo nombre**.
+- El formulario guarda la solicitud en `leads` (origen `calendario-2027`, con UTM) y:
+  1. manda el aviso interno a `MAIL_TO` + `CALENDARIO_AVISO_TO` (Comunícalo);
+  2. manda el correo de entrega al solicitante (anexo 3) desde la web, vía Brevo;
+  3. **solo si marcó la casilla comercial**, lo da de alta en Mailchimp con la etiqueta «Calendario 2027».
+
+Variables de entorno (GoDaddy → secretos; en PREVIEW y en PUBLISH):
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `CALENDARIO_AVISO_TO` | Correo(s) de Comunícalo para el aviso, separados por coma | (solo `MAIL_TO`) |
+| `CALENDARIO_FROM_NAME` | Nombre visible del remitente del correo de entrega | `Andrea Vergara \| Sama Forwarding` |
+| `CALENDARIO_FROM_EMAIL` | Remitente (tiene que estar verificado en Brevo) | `MAIL_FROM` |
+| `CALENDARIO_REPLY_TO` | A dónde llegan las respuestas al correo de entrega | (sin reply-to) |
+| `CALENDARIO_ENVIO_WEB` | `0` apaga el correo de entrega desde la web | `1` |
+| `MAILCHIMP_API_KEY` | API key de la cuenta de Sama (formato `xxxx-us21`) | (Mailchimp apagado) |
+| `MAILCHIMP_AUDIENCE_ID` | ID de la audiencia | (Mailchimp apagado) |
+| `MAILCHIMP_TAG` | Etiqueta | `Calendario 2027` |
+
+Con la API key y la audiencia cargadas, crear una vez los campos en Mailchimp:
+`MAILCHIMP_API_KEY=… MAILCHIMP_AUDIENCE_ID=… node scripts/mailchimp-campos.mjs`
+
+Los formularios del Diagnóstico y del Calendario completan `utm_source`, `utm_medium`, `utm_campaign` y `utm_content` desde la URL (o desde la sesión), y GA4 recibe `generate_lead` con `form_name` = `diagnostico` / `calendario_2027`.

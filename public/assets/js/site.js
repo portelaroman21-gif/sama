@@ -136,6 +136,23 @@
    Mensajes de estado en el idioma de la página (ES / EN). */
 (function () {
   var forms = document.querySelectorAll("[data-lead-form]");
+
+  // ---- Campos ocultos utm_* ----
+  // Toma los utm_* de la URL actual; si no hay, los de esta sesión (la persona
+  // pudo entrar por otra página con la campaña y llegar después al formulario).
+  var UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
+  var utm = {};
+  try {
+    var qs = new URLSearchParams(window.location.search);
+    var enUrl = UTM.some(function (k) { return qs.get(k); });
+    UTM.forEach(function (k) { utm[k] = enUrl ? (qs.get(k) || "") : ""; });
+    if (enUrl) { try { sessionStorage.setItem("sama_utm", JSON.stringify(utm)); } catch (e1) {} }
+    else { try { utm = JSON.parse(sessionStorage.getItem("sama_utm") || "{}") || {}; } catch (e2) { utm = {}; } }
+  } catch (e) { utm = {}; }
+  document.querySelectorAll("[data-utm]").forEach(function (inp) {
+    var v = utm[inp.getAttribute("data-utm")];
+    if (v) inp.value = String(v).slice(0, 150);
+  });
   if (!forms.length) return;
   var en = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0;
   var T = en
@@ -171,7 +188,7 @@
       if (btn) { btn.disabled = true; btn.textContent = T.sending; }
       sending = true;
       var gracias = form.getAttribute("data-gracias") || "/";
-      var formName = /diagnostico/.test(form.action) ? "diagnostico" : "contacto";
+      var formName = form.getAttribute("data-form-name") || (/diagnostico/.test(form.action) ? "diagnostico" : "contacto");
       fetch(form.action, {
         method: "POST",
         headers: { "X-Requested-With": "fetch" },

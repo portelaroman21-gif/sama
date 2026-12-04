@@ -7,6 +7,7 @@
 import { Router } from "express";
 import { query } from "../config/db.js";
 import { sendMail } from "../mailer.js";
+import { CAL, entregaActiva, enviarEntrega, mailchimpActivo, altaMailchimp } from "../calendario.js";
 
 const router = Router();
 
@@ -21,17 +22,26 @@ const LEAD_COLS = [
   "origen", "nombre", "empresa", "cargo", "email", "telefono",
   "origen_importacion", "volumen", "frecuencia", "destino", "desafio",
   "como_nos_encontraste", "mensaje", "pagina_origen", "idioma",
+  "utm_source", "utm_medium", "utm_campaign", "utm_content",
+  "importa_china", "modalidad", "embarque_proximo", "acepta_comercial",
 ];
+
+// Campos ocultos de campaña (los completa site.js desde la URL).
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
+const utmDe = (b) =>
+  Object.fromEntries(UTM_KEYS.map((k) => [k, pick(b, k).replace(/[^\w.\-+%@ ]/g, "").slice(0, 150)]));
+const marcado = (b, k) => ["1", "on", "true", "si", "sí"].includes(pick(b, k).toLowerCase());
 
 // URLs de la página de gracias por idioma (bilingüe).
 const GRACIAS = {
   diagnostico: { es: "/diagnostico-logistico/gracias/", en: "/en/logistics-diagnostic/thank-you/" },
   contacto: { es: "/contacto/gracias/", en: "/en/contact/thank-you/" },
+  calendario: { es: CAL.gracias, en: CAL.gracias },
 };
 const idiomaDe = (b) => (b && b.idioma === "en" ? "en" : "es");
 
 async function saveLead(lead) {
-  const vals = LEAD_COLS.map((c) => lead[c] || null);
+  const vals = LEAD_COLS.map((c) => (lead[c] === "" || lead[c] == null ? null : lead[c]));
   const ph = LEAD_COLS.map((_, i) => "$" + (i + 1)).join(",");
   const { rows } = await query(
     `INSERT INTO leads(${LEAD_COLS.join(",")}) VALUES (${ph}) RETURNING id`,
@@ -52,7 +62,7 @@ async function logError(payload, err) {
 }
 
 function leadMail(lead) {
-  const tipo = lead.origen === "diagnostico" ? "Diagnóstico logístico" : "Contacto";
+  const tipo = { diagnostico: "Diagnóstico logístico", "calendario-2027": "Calendario 2027" }[lead.origen] || "Contacto";
   const esEN = lead.idioma === "en";
   const filas = [
     ["Idioma", esEN ? "EN — el prospecto habla inglés, responder en inglés" : "ES"],
@@ -68,6 +78,14 @@ function leadMail(lead) {
     ["Mayor desafío", lead.desafio],
     ["¿Cómo nos encontró?", lead.como_nos_encontraste],
     ["Mensaje / consulta", lead.mensaje],
+    ["¿Importa desde China?", lead.importa_china],
+    ["Modalidad", lead.modalidad],
+    ["¿Embarque próximo?", lead.embarque_proximo],
+    ["Acepta info comercial", lead.origen === "calendario-2027" ? (lead.acepta_comercial ? "Sí (pasa a Mailchimp)" : "No (solo el calendario)") : ""],
+    ["utm_source", lead.utm_source],
+    ["utm_medium", lead.utm_medium],
+    ["utm_campaign", lead.utm_campaign],
+    ["utm_content", lead.utm_content],
   ].filter(([, v]) => v);
 
   const text =
@@ -105,7 +123,10 @@ function fail(req, res, msg) {
 }
 
 // Guarda + envía; nunca pierde el lead (loguea fallos en submission_errors).
-async function procesarLead(req, res, lead, gracias) {
+// opts.avisoTo: destinatarios del aviso interno (vacío = MAIL_TO).
+// opts.despues: pasos extra (correo de entrega, Mailchimp); sus errores se
+// registran pero no frenan la respuesta.
+async function procesarLead(req, res, lead, gracias, opts = {}) {
   if (!lead.nombre || !lead.email) return fail(req, res, "Faltan datos obligatorios (nombre y email).");
 
   let guardado = false;
@@ -117,7 +138,7 @@ async function procesarLead(req, res, lead, gracias) {
     await logError(lead, e);
   }
   try {
-    await sendMail(leadMail(lead));
+    await sendMail({ ...leadMail(lead), ...(opts.avisoTo ? { to: opts.avisoTo } : {}) });
     enviado = true;
   } catch (e) {
     await logError({ ...lead, _stage: "mail" }, e);
@@ -126,6 +147,9 @@ async function procesarLead(req, res, lead, gracias) {
   // Solo se considera perdido si NO se pudo guardar NI enviar.
   if (!guardado && !enviado) {
     return fail(req, res, "No pudimos procesar tu envío en este momento. Por favor escribinos por WhatsApp.");
+  }
+  for (const [etapa, fn] of opts.despues || []) {
+    try { await fn(); } catch (e) { await logError({ ...lead, _stage: etapa }, e); }
   }
   return finish(req, res, gracias);
 }
@@ -148,10 +172,48 @@ router.post("/diagnostico", async (req, res) => {
     frecuencia: pick(b, "f8"),
     destino: pick(b, "f9"),
     desafio: pick(b, "f10"),
+    ...utmDe(b),
     idioma,
     pagina_origen: idioma === "en" ? "/en/logistics-diagnostic/" : "/diagnostico-logistico/",
   };
   await procesarLead(req, res, lead, gracias);
+});
+
+// ---- POST /api/leads/calendario (Calendario operativo del corredor 2027) ----
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+router.post("/calendario", async (req, res) => {
+  const b = req.body || {};
+  const gracias = GRACIAS.calendario.es;
+  if (esSpam(b)) return finish(req, res, gracias);
+  const lead = {
+    origen: "calendario-2027",
+    nombre: pick(b, "nombre"),
+    email: pick(b, "email").toLowerCase(),
+    empresa: pick(b, "empresa"),
+    cargo: pick(b, "cargo"),
+    destino: pick(b, "destino"),
+    importa_china: pick(b, "importa_china"),
+    frecuencia: pick(b, "frecuencia"),
+    modalidad: pick(b, "modalidad"),
+    embarque_proximo: pick(b, "embarque_proximo"),
+    acepta_comercial: marcado(b, "acepta_comercial"),
+    ...utmDe(b),
+    idioma: "es",
+    pagina_origen: "/calendario-2027/",
+  };
+  const faltan = ["nombre", "email", "empresa", "cargo", "destino", "importa_china", "frecuencia", "modalidad"].filter((k) => !lead[k]);
+  if (faltan.length) return fail(req, res, "Completa todos los campos obligatorios.");
+  if (!emailOk(lead.email)) return fail(req, res, "Revisa el correo: no parece válido.");
+  if (!marcado(b, "acepta_calendario")) return fail(req, res, "Para enviarte el calendario necesitamos que aceptes el Aviso de privacidad.");
+
+  const despues = [];
+  if (entregaActiva()) despues.push(["entrega", () => enviarEntrega(lead)]);
+  // Solo quien marcó la casilla opcional pasa a Mailchimp como suscrito.
+  if (lead.acepta_comercial && mailchimpActivo()) despues.push(["mailchimp", () => altaMailchimp(lead)]);
+  // Aviso interno: MAIL_TO + (si está) Comunícalo.
+  const extraAviso = (process.env.CALENDARIO_AVISO_TO || "").trim();
+  const avisoTo = extraAviso ? [process.env.MAIL_TO || "info@samaforwarding.com", extraAviso].join(",") : "";
+  await procesarLead(req, res, lead, gracias, { avisoTo, despues });
 });
 
 // ---- POST /api/leads/contacto ----

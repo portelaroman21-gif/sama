@@ -98,8 +98,19 @@ const ORG = {
   "@context": "https://schema.org", "@type": "Organization", "@id": ORG_ID,
   name: site.nombre, url: D + "/", logo: D + "/assets/img/logo-color.png",
   email: site.email, telephone: site.tel, address: direccionSchema,
-  sameAs: ["https://www.linkedin.com/company/sama-forwarding/"],
+  sameAs: ["https://www.linkedin.com/company/sama-forwarding/", "https://www.instagram.com/samaforwarding/"],
 };
+// Andrea Vergara como Person, con el MISMO @id que usa el autor de los
+// artículos del blog (blog-render.mjs) → Google/IA conectan autora y empresa.
+const personaAndrea = (lang) => ({
+  "@context": "https://schema.org", "@type": "Person", "@id": D + "/nosotros/#andrea-vergara",
+  name: "Andrea Vergara",
+  jobTitle: lang === "en" ? "Managing Director" : "Directora General",
+  image: D + "/assets/img/equipo/andrea-vergara.jpg",
+  url: D + rutaDe("nosotros", lang),
+  worksFor: { "@id": ORG_ID },
+  sameAs: ["https://www.linkedin.com/in/andrea-vergara-carrillo-34b5aa399/"],
+});
 const ORG_REF = { "@type": "Organization", "@id": ORG_ID, name: site.nombre };
 const LOCALBIZ = {
   "@context": "https://schema.org", "@type": "LocalBusiness", "@id": D + "/#localbusiness",
@@ -260,7 +271,7 @@ function buildHome(lang = "es") {
 
   emit(rutas.home[lang], layout({
     title: h.title, description: h.description, canonical: rutas.home[lang], useMapaCorredor: true,
-    schema: [ORG, LOCALBIZ],
+    schema: [ORG, LOCALBIZ, personaAndrea(lang)],
     bodyClass: "page-home", main, lang,
   }));
 }
@@ -619,7 +630,8 @@ function buildCasos(lang = "es") {
         headline: titulo, description: c.seo?.[lang]?.desc || cardOf(c).contexto,
         articleSection: industria, url: D + `${base}${c.slug}/`, mainEntityOfPage: D + `${base}${c.slug}/`,
         image: [D + "/assets/img/casos-hero.jpg"], inLanguage: lang,
-        author: ORG_REF, publisher: ORG_REF, dateModified: "2026-11-20",
+        author: ORG_REF, publisher: ORG_REF,
+        datePublished: "2026-11-20", dateModified: "2026-11-20",
       },
       breadcrumbSchema(migas),
     ];
@@ -665,7 +677,7 @@ const DIAG_CAMPOS = [
 
 function campoHTML(c, i, lang = "es") {
   const en = lang === "en";
-  const id = "f" + i;
+  const id = c.name || "f" + i;
   const label = en ? (c.labelEn || c.label) : c.label;
   const phTxt = en ? (c.phEn || c.ph) : c.ph;
   const opciones = en ? (c.opcionesEn || c.opciones) : c.opciones;
@@ -692,6 +704,11 @@ function campoHTML(c, i, lang = "es") {
         ${ayuda}
       </div>`;
 }
+
+// Campos ocultos de campaña: los completa site.js con los utm_* de la URL
+// (o los guardados en la sesión si la persona llegó por otra página).
+const UTM_HIDDEN = ["utm_source", "utm_medium", "utm_campaign", "utm_content"]
+  .map((k) => `<input type="hidden" name="${k}" data-utm="${k}">`).join("");
 
 function buildDiagnostico(lang = "es") {
   const en = lang === "en";
@@ -761,10 +778,11 @@ function buildDiagnostico(lang = "es") {
           <form class="diag-form" action="/api/leads/diagnostico" method="post" data-lead-form data-gracias="${graciasUrl}" novalidate>
             <div class="campos">${campos}</div>
             <input type="hidden" name="idioma" value="${lang}">
+            ${UTM_HIDDEN}
             <div class="hp-field" aria-hidden="true"><label>No completar<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
             <p class="form-error" data-form-error hidden></p>
             <button type="submit" class="btn btn--primary btn--block">${esc(t.boton)}</button>
-            <p class="diag-privacidad">${esc(t.privacidad)}</p>
+            <p class="diag-privacidad">${esc(t.privacidad)} <a href="${rutaDe("privacidad", lang)}">${en ? "Privacy notice" : "Aviso de privacidad"}</a>.</p>
           </form>
         </div>
       </div>
@@ -801,6 +819,107 @@ function buildDiagnostico(lang = "es") {
     title: t.gTitle, description: t.gDesc, canonical: graciasUrl,
     head: '<meta name="robots" content="noindex, follow">',
     bodyClass: "page-gracias", main: mainGracias, lang,
+  }));
+}
+
+// ============================================================
+// CALENDARIO OPERATIVO DEL CORREDOR 2027 (Comunícalo, dic. 2026)
+// Landing de campaña (LinkedIn, 9/12): sin enlace en el menú, fuera del
+// sitemap, solo en español. El envío lo procesa /api/leads/calendario.
+// ============================================================
+const CAL_PDF = "/assets/calendario/calendario-operativo-corredor-2027.pdf";
+const CAL_DIAG_GRACIAS = "/diagnostico-logistico/?utm_source=web&utm_medium=gracias&utm_campaign=calendario-operativo-2027";
+const CAL_CAMPOS = [
+  { name: "nombre", tipo: "text", label: "Nombre completo", ph: "Nombre y apellido", req: true },
+  { name: "email", tipo: "email", label: "Correo de la empresa", ph: "tu@empresa.com", req: true },
+  { name: "empresa", tipo: "text", label: "Empresa", ph: "Nombre de la empresa", req: true },
+  { name: "cargo", tipo: "select", label: "Cargo", req: true, opciones: DIAG_CAMPOS[2].opciones },
+  { name: "destino", tipo: "select", label: "¿A dónde llega tu carga?", req: true, opciones: ["Guadalajara", "León", "Querétaro", "Aguascalientes", "San Luis Potosí", "Otro"] },
+  { name: "importa_china", tipo: "select", label: "¿Importas actualmente desde China?", req: true, opciones: ["Sí, de forma regular", "Sí, de forma ocasional", "No, pero lo estoy evaluando", "No"] },
+  { name: "frecuencia", tipo: "select", label: "Frecuencia de importación", req: true, opciones: ["Varias veces al mes", "Una vez al mes", "Cada 2 o 3 meses", "Ocasional"] },
+  { name: "modalidad", tipo: "select", label: "Modalidad", req: true, opciones: ["FCL (contenedor completo)", "LCL (consolidado)", "Ambas"] },
+  { name: "embarque_proximo", tipo: "select", label: "¿Tienes un embarque próximo por contratar?", req: false, opciones: ["Sí, en el próximo mes", "Sí, en 2 o 3 meses", "No por ahora"] },
+];
+
+function buildCalendario() {
+  const base = "/calendario-2027/";
+  const graciasUrl = "/calendario-2027/gracias/";
+  const priv = rutaDe("privacidad", "es");
+  const titulo = "Calendario operativo del corredor 2027";
+  const sub = "Las fechas clave de China y México que pueden influir en tus importaciones de 2027 y las decisiones que conviene anticipar para planear tus entregas en planta.";
+  const incluye = [
+    "Los feriados oficiales de China y los días de descanso de México en un solo calendario.",
+    "Las cinco ventanas del año, con la fecha límite sugerida para decidir.",
+    "La guía mes a mes y el seguimiento de la revisión del T-MEC.",
+  ];
+  const campos = CAL_CAMPOS.map((c, i) => campoHTML(c, i + 1, "es")).join("");
+
+  const main = `
+    <section class="diag cal">
+      <div class="container diag-grid">
+        <div class="diag-hero cal-hero">
+          <h1>${esc(titulo)}</h1>
+          <p class="diag-sub">${esc(sub)}</p>
+          <img class="cal-portada" src="/assets/calendario/portada-calendario-2027.webp" width="720" height="932" alt="Portada del Calendario operativo del corredor 2027 de Sama Forwarding: China, Manzanillo y Bajío" fetchpriority="high">
+          <h2 class="cal-incluye-h">Qué incluye</h2>
+          <ul class="diag-bullets">${incluye.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
+        </div>
+
+        <div class="diag-form-wrap" id="formulario">
+          <form class="diag-form" action="/api/leads/calendario" method="post" data-lead-form data-form-name="calendario_2027" data-gracias="${graciasUrl}" novalidate>
+            <div class="campos">${campos}</div>
+            <div class="cal-consent">
+              <label class="campo-check"><input type="checkbox" name="acepta_calendario" value="1" required>
+                <span>Quiero recibir el Calendario operativo 2027 y acepto el <a href="${priv}" target="_blank" rel="noopener">Aviso de privacidad</a> <span class="req" aria-hidden="true">*</span></span></label>
+              <label class="campo-check"><input type="checkbox" name="acepta_comercial" value="1">
+                <span>Quiero recibir información comercial y novedades de Sama Forwarding <span class="opt">(opcional)</span></span></label>
+            </div>
+            <input type="hidden" name="idioma" value="es">
+            ${UTM_HIDDEN}
+            <div class="hp-field" aria-hidden="true"><label>No completar<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+            <p class="form-error" data-form-error hidden></p>
+            <button type="submit" class="btn btn--primary btn--block">Recibir el calendario</button>
+            <p class="diag-privacidad">Te lo enviamos a tu correo. Usamos tus datos sólo para enviarte el calendario y contenido de Sama Forwarding; puedes darte de baja cuando quieras. <a href="${priv}" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
+          </form>
+        </div>
+      </div>
+    </section>`;
+
+  emit(base, layout({
+    title: `${titulo} | Sama Forwarding`,
+    description: "Fechas clave de China y México para tus importaciones de 2027 y las decisiones que conviene anticipar. Recibe el calendario gratis en tu correo.",
+    canonical: base, alternates: false, ogImage: "/assets/calendario/og-calendario-2027.jpg",
+    bodyClass: "page-diagnostico page-calendario", main, lang: "es",
+  }));
+
+  const mainGracias = `
+    <section class="section gracias gracias--hero">
+      <div class="container narrow center">
+        <div class="gracias-check" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-18"/></svg>
+        </div>
+        <h1>Listo, revisa tu correo</h1>
+        <p class="lead">Te enviamos el Calendario operativo del corredor 2027. Si no lo ves en unos minutos, revisa tu carpeta de correo no deseado.</p>
+        <div class="cta-actions">
+          <a class="btn btn--primary" href="${CAL_PDF}" target="_blank" rel="noopener">Descargar el calendario</a>
+        </div>
+      </div>
+    </section>
+    <section class="section gracias-suave">
+      <div class="container narrow">
+        <div class="cal-recuadro">
+          <p class="lead">¿Tu plan 2027 ya está alineado con este calendario? Revisamos contigo tu flujo de importación desde China en un Diagnóstico Logístico gratuito.</p>
+          <a class="btn btn--primary" href="${CAL_DIAG_GRACIAS}">Agendar diagnóstico</a>
+        </div>
+      </div>
+    </section>`;
+
+  emit(graciasUrl, layout({
+    title: "Listo, revisa tu correo | Calendario 2027 | Sama Forwarding",
+    description: "Te enviamos el Calendario operativo del corredor 2027 a tu correo.",
+    canonical: graciasUrl, alternates: false, ogImage: "/assets/calendario/og-calendario-2027.jpg",
+    head: '<meta name="robots" content="noindex, follow">',
+    bodyClass: "page-gracias", main: mainGracias, lang: "es",
   }));
 }
 
@@ -1218,6 +1337,7 @@ buildCasos("es");
 buildCasos("en"); // /en/cases/ + casos individuales
 buildDiagnostico("es");
 buildDiagnostico("en"); // /en/logistics-diagnostic/ (+ thank-you)
+buildCalendario(); // /calendario-2027/ (+ gracias) — solo ES, sin enlace en el menú
 buildContacto("es");
 buildContacto("en"); // /en/contact/ (+ thank-you)
 // El blog ya NO se genera estático: se renderiza en el servidor desde Postgres
@@ -1232,7 +1352,7 @@ build404("en"); // /en/404.html
 // Indexables = todo lo emitido salvo gracias (noindex) y la 404.
 // (El blog y sus artículos los agrega server.js desde la BD: ver src/cms/sitemap.js.)
 const indexables = out.filter(
-  (r) => !r.includes("/gracias/") && !r.includes("/thank-you/") && !r.endsWith("404.html") && !r.startsWith("/prototipo/")
+  (r) => !r.includes("/gracias/") && !r.includes("/thank-you/") && !r.endsWith("404.html") && !r.startsWith("/prototipo/") && !r.startsWith("/calendario-2027/")
 );
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -1246,6 +1366,7 @@ Allow: /
 Disallow: /prototipo/
 Disallow: /diagnostico-logistico/gracias/
 Disallow: /contacto/gracias/
+Disallow: /calendario-2027/gracias/
 Disallow: /en/logistics-diagnostic/thank-you/
 Disallow: /en/contact/thank-you/
 Disallow: /admin/

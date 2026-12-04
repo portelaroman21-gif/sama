@@ -720,3 +720,25 @@ html, body { overflow-x: clip; }
 .rt td p, .rt th p { margin: 0; }
 .rt tr:first-child td, .rt thead th { background: var(--color-azul-profundo); color: #fff; font-weight: 700; }
 .rt tr:first-child td[style*="background"], .rt thead th[style*="background"] { color: inherit; }
+/* Colores elegidos en el editor:
+   - Borde de celda con color: "double" gana el conflicto de bordes colapsados
+     (a 1px se dibuja como línea simple), así se ve en los 4 lados.
+   - Propiedades de la TABLA (borde/fondo): se heredan a las celdas que no
+     tienen su propio color. */
+.rt td[style*="border-color"]:not([style*="border-style"]), .rt th[style*="border-color"]:not([style*="border-style"]) { border-style: double; }
+.rt table[style*="border-color"] > tbody, .rt table[style*="border-color"] > thead,
+.rt table[style*="border-color"] tr { border-color: inherit; }
+.rt table[style*="border-color"] td:not([style*="border-color"]), .rt table[style*="border-color"] th:not([style*="border-color"]) { border-color: inherit; }
+.rt table[style*="background"] tr:not(:first-child) td:not([style*="background"]) { background: transparent; }
+
+/* ---- Calendario operativo 2027 (landing de campaña) ---- */
+.cal-portada { display: block; width: 100%; max-width: 340px; height: auto; margin: var(--space-5) 0; border-radius: 6px; box-shadow: 0 18px 40px rgba(14, 50, 90, .18); }
+.cal-incluye-h { font-size: 1.15rem; margin: 0 0 var(--space-2); color: var(--color-azul-profundo); }
+.cal-consent { display: grid; gap: .7rem; margin-top: var(--space-4); }
+.campo-check { display: flex; gap: .6rem; align-items: flex-start; font-size: .88rem; line-height: 1.45; cursor: pointer; }
+.campo-check input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--color-azul-sama); }
+.campo-check a { color: var(--color-azul-profundo); }
+.diag-privacidad a { color: inherit; text-decoration: underline; }
+.cal-recuadro { background: #fff; border: 1px solid #d8e3ec; border-left: 4px solid var(--color-azul-sama); border-radius: var(--radius); padding: clamp(1.25rem, 4vw, 2rem); text-align: center; }
+.cal-recuadro .lead { margin: 0 0 var(--space-4); color: var(--color-texto); }
+@media (max-width: 899px) { .cal-portada { max-width: 260px; margin-inline: auto; } }

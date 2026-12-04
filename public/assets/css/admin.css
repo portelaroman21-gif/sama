@@ -249,3 +249,14 @@
 .ql-editor table td, .ql-editor table th { border: 1px solid #cfd8e0; padding: 8px 10px; background: #fff; }
 .ql-editor table tr:first-child td, .ql-editor table thead th { background: #0E76BC; color: #fff; font-weight: 700; }
 .ql-editor table tr:first-child td[style*="background"], .ql-editor table thead th[style*="background"] { color: inherit; }
+/* Igual que en la web (.rt en components.css):
+   Colores elegidos en el editor:
+   - Borde de celda con color: "double" gana el conflicto de bordes colapsados
+     (a 1px se dibuja como línea simple), así se ve en los 4 lados.
+   - Propiedades de la TABLA (borde/fondo): se heredan a las celdas que no
+     tienen su propio color. */
+.ql-editor td[style*="border-color"]:not([style*="border-style"]), .ql-editor th[style*="border-color"]:not([style*="border-style"]) { border-style: double; }
+.ql-editor table[style*="border-color"] > tbody, .ql-editor table[style*="border-color"] > thead,
+.ql-editor table[style*="border-color"] tr { border-color: inherit; }
+.ql-editor table[style*="border-color"] td:not([style*="border-color"]), .ql-editor table[style*="border-color"] th:not([style*="border-color"]) { border-color: inherit; }
+.ql-editor table[style*="background"] tr:not(:first-child) td:not([style*="background"]) { background: transparent; }

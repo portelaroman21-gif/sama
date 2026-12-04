@@ -114,11 +114,20 @@ app.get(["/en/blog", "/en/blog/"], async (_req, res, next) => {
     res.type("html").send(await renderBlogIndex({ lang: "en" }));
   } catch (err) { next(err); }
 });
+app.get(["/en/blog/category/:slug", "/en/blog/category/:slug/"], async (req, res, next) => {
+  try {
+    const html = await renderBlogIndex({ categoriaSlug: req.params.slug, lang: "en" });
+    if (!html) return next();
+    if (html.redirect) return res.redirect(301, html.redirect);
+    res.type("html").send(html);
+  } catch (err) { next(err); }
+});
+// URL vieja de categorías en inglés (/en/blog/categoria/…) → la nueva, con 301.
 app.get(["/en/blog/categoria/:slug", "/en/blog/categoria/:slug/"], async (req, res, next) => {
   try {
     const html = await renderBlogIndex({ categoriaSlug: req.params.slug, lang: "en" });
     if (!html) return next();
-    res.type("html").send(html);
+    res.redirect(301, html.redirect || `/en/blog/category/${encodeURIComponent(req.params.slug)}/`);
   } catch (err) { next(err); }
 });
 app.get(["/en/blog/:slug", "/en/blog/:slug/"], async (req, res, next) => {

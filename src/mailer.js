@@ -26,13 +26,17 @@ export function mailerInfo() {
 }
 
 // ---- Brevo HTTP API (sobre 443) ----
-async function sendViaBrevo({ subject, text, html, replyTo, to }) {
+// `to` acepta un email o varios separados por coma. fromName/fromEmail permiten
+// otro remitente visible (p. ej. el correo de entrega del Calendario 2027).
+const toList = (to) => String(to || TO).split(",").map((e) => e.trim()).filter(Boolean);
+
+async function sendViaBrevo({ subject, text, html, replyTo, to, fromName, fromEmail }) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      sender: { email: FROM, name: "SAMA Forwarding — Web" },
-      to: [{ email: to || TO }],
+      sender: { email: fromEmail || FROM, name: fromName || "SAMA Forwarding — Web" },
+      to: toList(to).map((email) => ({ email })),
       subject,
       htmlContent: html || `<pre>${text || ""}</pre>`,
       textContent: text || undefined,
@@ -71,8 +75,8 @@ export async function verifyMailer() {
   return transport().verify();
 }
 
-export async function sendMail({ subject, text, html, replyTo, to }) {
-  if (BREVO_API_KEY) return sendViaBrevo({ subject, text, html, replyTo, to });
+export async function sendMail({ subject, text, html, replyTo, to, fromName, fromEmail }) {
+  if (BREVO_API_KEY) return sendViaBrevo({ subject, text, html, replyTo, to, fromName, fromEmail });
   if (!mailerConfigured()) throw new Error("Mail sin configurar (falta BREVO_API_KEY o SMTP_USER/PASS).");
-  return transport().sendMail({ from: `"SAMA Forwarding — Web" <${FROM}>`, to: to || TO, subject, text, html, replyTo });
+  return transport().sendMail({ from: `"${fromName || "SAMA Forwarding — Web"}" <${fromEmail || FROM}>`, to: toList(to).join(", "), subject, text, html, replyTo });
 }
