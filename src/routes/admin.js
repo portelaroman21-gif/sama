@@ -18,6 +18,7 @@ import { adminLayout, esc, badge, fmt, stripTags } from "../cms/admin-ui.js";
 import articulosRouter from "./admin-articulos.js";
 import categoriasRouter from "./admin-categorias.js";
 import configRouter from "./admin-config.js";
+import { asset } from "../asset-url.js";
 
 const router = Router();
 
@@ -32,7 +33,7 @@ function loginPage({ error = "" } = {}) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Ingresar · Panel SAMA</title>
-  <link rel="stylesheet" href="/assets/css/admin.css">
+  <link rel="stylesheet" href="${asset("/assets/css/admin.css")}">
 </head>
 <body class="adm adm-login-body">
   <form class="adm-login" method="post" action="/admin/login">

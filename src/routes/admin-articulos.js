@@ -7,17 +7,18 @@ import { query } from "../config/db.js";
 import { slugify } from "../cms/slug.js";
 import { sanitizeHtml } from "../cms/sanitize.js";
 import { adminLayout, esc, stripTags } from "../cms/admin-ui.js";
+import { asset } from "../asset-url.js";
 
 const router = Router();
 
 // Quill 2 + tablas (quill-table-better), servidos desde el propio sitio
 // (public/assets/vendor) para no depender de un CDN externo.
-const QUILL_HEAD = `<link href="/assets/vendor/quill/quill.snow.css" rel="stylesheet">
-  <link href="/assets/vendor/quill-table-better/quill-table-better.css" rel="stylesheet">`;
+const QUILL_HEAD = `<link href="${asset("/assets/vendor/quill/quill.snow.css")}" rel="stylesheet">
+  <link href="${asset("/assets/vendor/quill-table-better/quill-table-better.css")}" rel="stylesheet">`;
 const EDITOR_SCRIPTS = `
-  <script src="/assets/vendor/quill/quill.js"></script>
-  <script src="/assets/vendor/quill-table-better/quill-table-better.js"></script>
-  <script src="/assets/js/admin-editor.js"></script>`;
+  <script src="${asset("/assets/vendor/quill/quill.js")}"></script>
+  <script src="${asset("/assets/vendor/quill-table-better/quill-table-better.js")}"></script>
+  <script src="${asset("/assets/js/admin-editor.js")}"></script>`;
 
 // ---- Datos auxiliares ----
 async function allCategoriesFlat() {

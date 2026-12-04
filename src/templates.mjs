@@ -6,6 +6,7 @@
    ============================================================ */
 import { site, waMensajes, waMensajesEn } from "./content/site.mjs";
 import { navItems, ui, rutaDe, counterpart, hreflangDe, OTRO } from "./content/i18n.mjs";
+import { asset } from "./asset-url.js";
 
 // Escapa texto para atributos/HTML
 export const esc = (s = "") =>
@@ -186,10 +187,10 @@ export function layout({
   schema = "", head = "", main = "", lang = "es",
 }) {
   const scripts = (useMap
-    ? `<script defer src="/assets/js/waypoints.js"></script>
-  <script defer src="/assets/js/corridor-map.js"></script>`
+    ? `<script defer src="${asset("/assets/js/waypoints.js")}"></script>
+  <script defer src="${asset("/assets/js/corridor-map.js")}"></script>`
     : "") + (useMapaCorredor
-    ? `\n  <script defer src="/assets/js/mapa-corredor.js"></script>`
+    ? `\n  <script defer src="${asset("/assets/js/mapa-corredor.js")}"></script>`
     : "");
 
   // hreflang cruzado (Módulo C.2). Solo si la ruta está en el mapa bilingüe.
@@ -224,12 +225,12 @@ export function layout({
   <meta property="og:url" content="${site.dominio}${canonical}">
   <meta property="og:image" content="${site.dominio}${ogImage}">
   <link rel="preload" href="/assets/fonts/montserrat-regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/fonts.css">
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/components.css">
-  ${useMap ? '<link rel="stylesheet" href="/assets/css/corridor-map.css">' : ""}
-  ${useMapaCorredor ? '<link rel="stylesheet" href="/assets/css/mapa-corredor.css">' : ""}
+  <link rel="stylesheet" href="${asset("/assets/css/fonts.css")}">
+  <link rel="stylesheet" href="${asset("/assets/css/tokens.css")}">
+  <link rel="stylesheet" href="${asset("/assets/css/base.css")}">
+  <link rel="stylesheet" href="${asset("/assets/css/components.css")}">
+  ${useMap ? `<link rel="stylesheet" href="${asset("/assets/css/corridor-map.css")}">` : ""}
+  ${useMapaCorredor ? `<link rel="stylesheet" href="${asset("/assets/css/mapa-corredor.css")}">` : ""}
   ${head}
   ${(Array.isArray(schema) ? schema : (schema ? [schema] : []))
     .map((s) => `<script type="application/ld+json">${typeof s === "string" ? s : JSON.stringify(s)}</script>`)
@@ -241,7 +242,7 @@ export function layout({
 ${main}
   </main>
   ${simpleFooter ? footerSimple(lang) : footer(lang)}
-  <script defer src="/assets/js/site.js"></script>
+  <script defer src="${asset("/assets/js/site.js")}"></script>
   ${scripts}
 </body>
 </html>`;

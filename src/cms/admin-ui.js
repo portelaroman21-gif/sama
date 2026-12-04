@@ -1,4 +1,5 @@
 /* Helpers de UI del panel (compartidos entre rutas). */
+import { asset } from "../asset-url.js";
 export const esc = (s = "") =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -37,7 +38,7 @@ export function adminLayout({ title, active = "articulos", user, body, head = ""
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>${esc(title)} · Panel SAMA</title>
-  <link rel="stylesheet" href="/assets/css/admin.css">
+  <link rel="stylesheet" href="${asset("/assets/css/admin.css")}">
   ${head}
 </head>
 <body class="adm">

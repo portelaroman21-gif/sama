@@ -11,8 +11,9 @@ import { site } from "../content/site.mjs";
 import { query } from "../config/db.js";
 import { rutas } from "../content/i18n.mjs";
 import { getTypography, typographyStyleTag } from "./settings.js";
+import { asset } from "../asset-url.js";
 
-const BLOG_CSS = '<link rel="stylesheet" href="/assets/css/blog.css">';
+const BLOG_CSS = `<link rel="stylesheet" href="${asset("/assets/css/blog.css")}">`;
 
 async function blogHead() {
   return BLOG_CSS + typographyStyleTag(await getTypography());
